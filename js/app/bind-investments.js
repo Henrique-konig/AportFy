@@ -158,6 +158,9 @@ export function bindInvestments() {
   ui.onNetWorthSnapshot((month, total) =>
     savePortfolioSettings(session.activeMode, session.activeMode === "couple" ? session.activeCoupleId : session.activeUser.uid, { networthHistory: { [month]: total } })
   );
+  ui.onNetWorthHistorySave((networthHistory) =>
+    savePortfolioSettings(session.activeMode, session.activeMode === "couple" ? session.activeCoupleId : session.activeUser.uid, { networthHistory })
+  );
   ui.onAccountsSave((accounts) =>
     savePortfolioSettings(session.activeMode, session.activeMode === "couple" ? session.activeCoupleId : session.activeUser.uid, { accounts })
   );

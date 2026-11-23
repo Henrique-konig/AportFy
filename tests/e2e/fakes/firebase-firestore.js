@@ -40,11 +40,14 @@ export const serverTimestamp = () => ({ seconds: Math.floor(Date.now() / 1000), 
 export const arrayUnion = (...items) => ({ __union: items });
 export const deleteField = () => ({ __delete: true });
 
-const apply = (existing, data) => {
+// deep = setDoc(..., {merge:true}): mapas aninhados são mesclados campo a campo (updateDoc troca o mapa inteiro).
+const isMap = (v) => v && typeof v === "object" && !Array.isArray(v) && !v.__delete && !v.__union;
+const apply = (existing, data, deep = false) => {
   const out = { ...existing };
   for (const [key, value] of Object.entries(data)) {
     if (value && value.__delete) delete out[key];
     else if (value && value.__union) out[key] = [...new Set([...(out[key] || []), ...value.__union])];
+    else if (deep && isMap(value) && isMap(out[key])) out[key] = apply(out[key], value, true);
     else out[key] = structuredClone(value);
   }
   return out;
@@ -78,7 +81,7 @@ export const getDocs = async (q) => colSnap(q);
 
 export const setDoc = async (ref, data, options) => {
   const col = colOf(ref.path);
-  col.set(ref.id, options?.merge ? apply(col.get(ref.id) || {}, data) : apply({}, data));
+  col.set(ref.id, options?.merge ? apply(col.get(ref.id) || {}, data, true) : apply({}, data));
   notify(ref.path);
 };
 export const addDoc = async (col, data) => {

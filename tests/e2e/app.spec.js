@@ -393,4 +393,16 @@ test.describe("compras no histórico", () => {
     await expect(page.locator("#networth-accounts")).toBeHidden();
     await expect.poll(async () => (await readCollection(page, `users/${UID}/settings`)).some((d) => d.networthHistory && Object.keys(d.networthHistory).length === 1)).toBe(true);
   });
+  test("Patrimônio: corrigir o valor de meses passados grava e vira ponto do gráfico", async ({ page }) => {
+    await openApp(page, { seed });
+    await page.locator("#networth-hist-edit").click();
+    const month = page.locator("[data-nw-month]").nth(5);
+    const key = await month.getAttribute("data-nw-month");
+    await month.fill("45500");
+    await page.locator("#networth-hist-save").click();
+    await expect(page.locator("#networth-history")).toBeHidden();
+    await expect.poll(async () => (await readCollection(page, `users/${UID}/settings`)).some((d) => d.networthHistory?.[key] === 45500)).toBe(true);
+    await page.locator("#networth-hist-edit").click();
+    await expect(page.locator(`[data-nw-month="${key}"]`)).toHaveValue("45500");
+  });
 });

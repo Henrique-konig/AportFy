@@ -21,6 +21,9 @@ const nw = {
   edit: document.getElementById("networth-edit"),
   panel: document.getElementById("networth-accounts"),
   rows: document.getElementById("networth-account-rows"),
+  histEdit: document.getElementById("networth-hist-edit"),
+  histPanel: document.getElementById("networth-history"),
+  histRows: document.getElementById("networth-history-rows"),
 };
 export const MAX_ACCOUNTS = 20;
 const compact = (v) => (Math.abs(v) >= 1000 ? `R$ ${(v / 1000).toFixed(Math.abs(v) >= 100000 ? 0 : 1).replace(".", ",")} mil` : `R$ ${v}`);
@@ -47,6 +50,8 @@ let accounts = []; // [{name, balance}] salvas em settings/portfolio
 let chart = null;
 let saveHandler = null;
 let snapshotHandler = null;
+let historySaveHandler = null;
+let lastSeries = []; // meses do gráfico, com a estimativa de cada um (para o editor de meses passados)
 let history = {}; // {"2026-11": patrimônio total} — um ponto por mês, gravado pelo próprio app
 let settingsLoaded = false;
 let lastSnapshotAt = 0;
@@ -54,6 +59,7 @@ const SNAPSHOT_EVERY_MS = 10 * 60 * 1000;
 
 export const onAccountsSave = (handler) => (saveHandler = handler);
 export const onNetWorthSnapshot = (handler) => (snapshotHandler = handler);
+export const onNetWorthHistorySave = (handler) => (historySaveHandler = handler);
 
 /** Chamado quando as configurações salvas mudam. */
 export function setNetWorthAccounts(list, savedHistory) {
@@ -71,6 +77,29 @@ const rowHtml = (a = { name: "", balance: "" }) => `
   </div>`;
 
 export function bindNetWorth() {
+  nw.histEdit?.addEventListener("click", () => {
+    nw.histRows.innerHTML = lastSeries
+      .slice(0, -1)
+      .map(
+        (p) => `<label class="flex flex-col gap-1 text-[11px] text-slate-500">${escapeHtml(p.label)}
+          <input data-nw-month="${escapeHtml(p.key)}" type="number" step="0.01" min="0" value="${history[p.key] ?? ""}" placeholder="≈ ${Math.round(p.estimate)}" class="bg-slate-900/70 border border-slate-800 rounded-lg px-3 py-2 text-sm text-slate-100" /></label>`
+      )
+      .join("");
+    nw.histPanel.classList.remove("hidden");
+  });
+  nw.histPanel?.addEventListener("click", (e) => {
+    if (e.target.closest("#networth-hist-cancel")) nw.histPanel.classList.add("hidden");
+    else if (e.target.closest("#networth-hist-save")) {
+      const values = {};
+      nw.histRows.querySelectorAll("[data-nw-month]").forEach((i) => {
+        const v = parseFloat(i.value);
+        if (Number.isFinite(v) && v >= 0) values[i.dataset.nwMonth] = Math.round(v * 100) / 100;
+      });
+      historySaveHandler?.(values)
+        .then(() => (nw.histPanel.classList.add("hidden"), showToast("Meses atualizados!", "success")))
+        .catch(() => showToast("Erro ao salvar os meses.", "error"));
+    }
+  });
   nw.edit?.addEventListener("click", () => {
     nw.rows.innerHTML = (accounts.length ? accounts : [undefined]).map(rowHtml).join("");
     nw.panel.classList.remove("hidden");
@@ -115,7 +144,7 @@ export function renderNetWorth() {
   nw.total.textContent = formatCurrency(cash + portfolio);
   nw.cash.textContent = accounts.length ? formatCurrency(cash) : "Adicionar";
   nw.edit.title = accounts.map((a) => `${a.name}: ${formatCurrency(a.balance)}`).join("\n") || "Informe seus saldos (Nubank, PicPay…)";
-  nw.chartTitle.textContent = "Verde: totais que o app guarda todo mês (começam agora). Tracejada: estimativa dos meses anteriores, com a carteira a custo + suas contas de hoje.";
+  nw.chartTitle.textContent = "Verde: totais que o app guarda todo mês (começam agora). Tracejada: só uma estimativa dos meses anteriores (carteira a custo + o saldo das suas contas de hoje, por isso pode estar bem diferente do que você tinha). Use \"Corrigir meses passados\" para informar o valor real.";
   nw.portfolio.textContent = formatCurrency(portfolio);
   nw.result.textContent = formatCurrency(profit);
   nw.result.classList.toggle("text-emerald-400", profit > 0);
@@ -128,6 +157,7 @@ export function renderNetWorth() {
   const series = netWorthSeries(transactions, investments);
   const last = series.length - 1;
   const total = cash + portfolio;
+  lastSeries = series.map((p) => ({ key: p.key, label: p.label, estimate: p.invested + cash }));
   const data = {
     labels: series.map((p) => p.label),
     datasets: [
