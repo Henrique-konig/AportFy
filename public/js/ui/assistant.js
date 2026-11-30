@@ -5,7 +5,8 @@
 // =========================================================
 
 import { AI_EFFORTS, AI_MODELS, DEFAULT_AI, aiEffort, aiModel } from "../ai-models.js";
-import { answerQuestion, isQuestion, parseEntries } from "../assistant.js";
+import { answerQuestion, answerTopic, isQuestion } from "../assistant.js";
+import { parseLocal } from "../assistant-commands.js";
 import { escapeHtml, formatCurrency } from "./core.js";
 import { localToday } from "./insights.js";
 import { imageToDataUrl } from "./look.js";
@@ -19,9 +20,13 @@ const EXAMPLES = [
   "Como estão minhas metas?",
   "Comprei 10 cotas de MXRF11 a 10,50 hoje",
   "Coloca 200 reais na meta Viagem",
+  "Conta de internet de 120 todo dia 10",
+  "Me dá dicas para economizar",
+  "Qual a previsão do mês que vem?",
 ];
 const HELP = `Eu cuido do app inteiro: transações, contas, cartões, metas, orçamentos, recorrências e investimentos. Conte o que aconteceu ou pergunte. Antes de salvar eu mostro tudo para você conferir.<br><br>
-<b>Exemplos</b><br>• gastei 35,90 no uber hoje<br>• comprei um celular de 2400 em 12x no Nubank<br>• conta de internet de 120 todo dia 10<br>• comprei 5 PETR4 a 38 ontem<br>• como está meu orçamento?`;
+<b>Lançar e criar</b><br>• gastei 35,90 no uber hoje<br>• comprei um celular de 2400 em 12x no Nubank<br>• conta de internet de 120 todo dia 10 · paguei a conta de luz<br>• novo cartão Inter limite 3000 fecha dia 3 vence dia 10<br>• criar meta Viagem de 5000 até dezembro · coloca 200 na meta Viagem<br>• orçamento de 800 para alimentação<br>• recebo salário de 3000 todo dia 5<br>• comprei 5 PETR4 a 38 ontem · vendi 10 MXRF11 a 10,80<br>• recebi 35 de dividendos de MXRF11<br><br>
+<b>Perguntar</b><br>• quanto gastei com mercado esse mês? · qual meu saldo?<br>• como estão minhas metas? · quais contas vencem?<br>• qual meu score? · minhas assinaturas<br>• previsão do mês que vem · dicas para economizar`;
 
 let api = { getData: () => ({ transactions: [] }), runActions: async () => ({ done: 0, errors: [], undo: async () => {} }), askAI: null };
 let aiAvailable = true;
@@ -144,10 +149,16 @@ async function handle(text, image = null) {
     }
   }
   if (image) return bubble("Para ler fotos de notas é preciso ativar a IA do assistente (veja o README).");
-  const items = isQuestion(text) ? [] : parseEntries(text, today).map((t) => ({ kind: "transaction", ...t }));
-  if (!items.length && (isQuestion(text) || /\?\s*$/.test(text))) return bubble(text2html(answerQuestion(text, api.getData(), today, formatCurrency)));
-  if (!items.length) return bubble(`Não encontrei nenhum valor nessa mensagem. Tente <b>"gastei 50 no mercado hoje"</b> ou pergunte <b>"como estão minhas metas?"</b>`);
-  showActions(items);
+  // Modo grátis: entende comandos para o app inteiro e responde com os dados, tudo no aparelho.
+  if (/^\s*(oi|ola|olá|bom dia|boa tarde|boa noite|e ai|eae|opa)\b[\s!.?]*$/i.test(text)) return bubble("Oi! Me conte um gasto, uma conta, uma meta ou um investimento, ou pergunte algo sobre seu dinheiro. Digite <b>ajuda</b> para ver exemplos.");
+  if (/^\s*(obrigad[oa]|valeu|vlw|brigad[oa])\b/i.test(text)) return bubble("Por nada! É só chamar.");
+  const data = api.getData();
+  const question = isQuestion(text) || /\?\s*$/.test(text);
+  const items = question ? [] : parseLocal(text, today, data, categories());
+  if (items.length) return showActions(items);
+  const answer = question ? answerQuestion(text, data, today, formatCurrency) : answerTopic(text, data, today, formatCurrency);
+  if (answer) return bubble(text2html(answer));
+  bubble(`Não entendi. Tente <b>"gastei 50 no mercado hoje"</b>, <b>"conta de luz de 180 todo dia 10"</b> ou pergunte <b>"como estão minhas metas?"</b>. Digite <b>ajuda</b> para mais exemplos.`);
 }
 
 async function confirm(id, button) {
@@ -172,9 +183,13 @@ async function confirm(id, button) {
 
 /* ---------------- Modelo e força ---------------- */
 function renderStatus() {
+  // Sem IA configurada, modelo e força não valem: apaga os dois e avisa.
+  const off = !(aiAvailable && api.askAI);
+  ["assistant-models", "assistant-effort"].forEach((id) => $(id).closest("section").classList.toggle("is-ai-off", off));
+  $("assistant-effort-hint").textContent = off ? "Você está no modo grátis, sem IA. Para usar os modelos, ligue a IA (veja o README)." : aiEffort(ai.effort).hint;
   $("assistant-status").textContent = aiAvailable && api.askAI
     ? `${aiModel(ai.model).name} · força ${aiEffort(ai.effort).name.toLowerCase()} · confere tudo antes de salvar`
-    : "Modo offline: lança transações e responde sobre seus dados";
+    : "Modo grátis (sem IA): lança, cria e responde sobre seus dados";
 }
 
 function renderAiPicker() {

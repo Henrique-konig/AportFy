@@ -5,15 +5,15 @@
 //  - answerQuestion: "quanto gastei com mercado esse mês?" → resposta com os números do app
 // =========================================================
 
-import { shiftMonth } from "./calc.js";
-import { guessCategory, norm } from "./insights.js";
+import { projectNextMonth, shiftMonth } from "./calc.js";
+import { detectSubscriptions, guessCategory, monthlyScore, norm, rule503020, scoreLabel, spendingAnomalies } from "./insights.js";
 
 const num = (v) => Number(v) || 0;
 const cents = (v) => Math.round(v * 100) / 100;
 /** Minúsculo e sem acento, com o MESMO tamanho do texto original (os índices batem com o original). */
-const fold = (s) => Array.from({ length: s.length }, (_, i) => (s[i].normalize("NFD")[0] || s[i]).toLowerCase()[0] || s[i]).join("");
+export const fold = (s) => Array.from({ length: s.length }, (_, i) => (s[i].normalize("NFD")[0] || s[i]).toLowerCase()[0] || s[i]).join("");
 const isoOf = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-const addDays = (iso, n) => {
+export const addDays = (iso, n) => {
   const d = new Date(`${iso}T12:00:00`);
   d.setDate(d.getDate() + n);
   return isoOf(d);
@@ -46,7 +46,7 @@ const DATE_RULES = [
   ],
 ];
 
-function findDate(s, today) {
+export function findDate(s, today) {
   for (const [re, fn] of DATE_RULES) {
     const m = s.match(re);
     if (m) {
@@ -71,7 +71,7 @@ function toValue(m) {
   return cents(v);
 }
 
-function findAmounts(s) {
+export function findAmounts(s) {
   return [...s.matchAll(MONEY)]
     .filter((m) => {
       const before = s.slice(0, m.index);
@@ -180,6 +180,34 @@ function answerAbout(s, data, today, fmt) {
   const list = (rows, empty) => (rows.length ? rows.join("\n") : empty);
   const pct = (v) => `${(v * 100).toFixed(1).replace(".", ",")}%`;
   const br = (d) => d.split("-").reverse().join("/");
+  const tx = data.transactions || [];
+  const month = today.slice(0, 7);
+  const monthName = (m) => new Date(`${m}-15T12:00:00`).toLocaleDateString("pt-BR", { month: "long" });
+  if (/\b(score|nota)\b/.test(s)) {
+    const sc = monthlyScore(tx, month);
+    if (!sc) return "Ainda não há lançamentos neste mês para calcular o score.";
+    const p = sc.parts;
+    return `Seu score de ${monthName(month)}: ${sc.score}/100 (${scoreLabel(sc.score)}).\n• Quanto sobrou: ${p.savings}/40\n• Necessidades até 50%: ${p.needs}/20\n• Desejos até 30%: ${p.wants}/15\n• Sem gasto fora do padrão: ${p.pattern}/15\n• Mês no azul: ${p.positive}/10`;
+  }
+  if (/\bassinaturas?\b/.test(s)) {
+    const subs = detectSubscriptions(tx, today).filter((x) => !x.stopped);
+    if (!subs.length) return "Não encontrei assinaturas (gastos que se repetem há 3 meses ou mais).";
+    return `${subs.slice(0, 8).map((x) => `• ${x.name}: ${fmt(x.avg)}/mês (${fmt(x.yearly)}/ano)`).join("\n")}\nTotal: ${fmt(cents(subs.reduce((a, x) => a + x.avg, 0)))} por mês.`;
+  }
+  if (/\b(previsao|mes que vem|proximo mes|vou fechar|vai sobrar|fechar o mes|vai faltar)\b/.test(s)) {
+    const p = projectNextMonth({ today, transactions: tx, recurrences: data.recurrences || [], bills: data.bills || [], invoices: data.invoices || [] });
+    return `Previsão para ${monthName(p.month)}: entra ~${fmt(p.income)}, sai ~${fmt(p.expense)} (fixas ${fmt(p.fixed)}, cartões ${fmt(p.cards)}, dia a dia ${fmt(p.variable)}).\n${p.projected >= 0 ? "Deve sobrar" : "Pode faltar"} ${fmt(Math.abs(p.projected))}.`;
+  }
+  if (/\b(dicas?|economiz\w*|economia|cortar|reduzir|gastando demais|gastando muito)\b/.test(s)) {
+    const tips = spendingAnomalies(tx, month).slice(0, 2).map((a) => `• ${a.category} está ${fmt(cents(a.value - a.avg))} acima da sua média (${fmt(a.avg)}).`);
+    const r5 = rule503020(tx, month);
+    if (r5.income && r5.pct.wants > 0.3) tips.push(`• Desejos (lazer, compras) levam ${pct(r5.pct.wants)} da renda; o ideal é até 30%.`);
+    if (r5.income && r5.pct.needs > 0.5) tips.push(`• Necessidades levam ${pct(r5.pct.needs)} da renda; o ideal é até 50%.`);
+    const sub = detectSubscriptions(tx, today).filter((x) => !x.stopped)[0];
+    if (sub) tips.push(`• Revise a assinatura ${sub.name}: ${fmt(sub.yearly)} por ano.`);
+    if (r5.income && r5.pct.savings < 0.2) tips.push(`• Tente guardar 20% da renda: ${fmt(cents(r5.income * 0.2))} por mês.`);
+    return tips.length ? `Onde dá para economizar:\n${tips.join("\n")}` : "Seus gastos estão dentro do padrão este mês. Continue assim!";
+  }
   if (/\b(carteira|investiment|investi|acoes|fiis?|patrimonio)/.test(s) && data.investments) {
     const inv = data.investments;
     if (!inv.length) return "Você ainda não tem investimentos cadastrados.";
@@ -190,7 +218,7 @@ function answerAbout(s, data, today, fmt) {
     return `Carteira: ${fmt(total)} (investido ${fmt(cost)}, resultado ${fmt(cents(total - cost))}, ${cost ? pct((total - cost) / cost) : "0%"}).\nMaiores posições: ${top.join(", ")}.`;
   }
   if (/\bmetas?\b/.test(s) && data.goals) {
-    return list(data.goals.map((g) => `• ${g.name}: ${fmt(num(g.currentAmount))} de ${fmt(num(g.targetAmount))} (${num(g.targetAmount) ? pct(num(g.currentAmount) / num(g.targetAmount)) : "—"})${g.deadline ? ` até ${br(g.deadline)}` : ""}`), "Você ainda não tem metas.");
+    return list(data.goals.map((g) => `• ${g.name}: ${fmt(num(g.currentAmount))} de ${fmt(num(g.targetAmount))} (${num(g.targetAmount) ? pct(num(g.currentAmount) / num(g.targetAmount)) : "—"}${num(g.targetAmount) > num(g.currentAmount) ? `, faltam ${fmt(cents(num(g.targetAmount) - num(g.currentAmount)))}` : ", concluída"})${g.deadline ? ` até ${br(g.deadline)}` : ""}`), "Você ainda não tem metas.");
   }
   if (/\b(fatura|faturas|cartao|cartoes)\b/.test(s) && data.invoices) {
     return list(data.invoices.map((i) => `• ${i.cardName}: ${fmt(i.total)}, vence ${br(i.dueDate)}`), "Nenhuma fatura em aberto.");
@@ -211,6 +239,9 @@ function answerAbout(s, data, today, fmt) {
   }
   return null;
 }
+
+/** Resposta só se a mensagem for sobre um assunto conhecido (score, metas, carteira…); senão null. */
+export const answerTopic = (text, data, today, fmt = (v) => `R$ ${v.toFixed(2).replace(".", ",")}`) => answerAbout(fold(text), Array.isArray(data) ? { transactions: data } : data, today, fmt);
 
 /**
  * Resposta em texto (pode ter várias linhas) para perguntas sobre os dados.
