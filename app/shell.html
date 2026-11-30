@@ -86,6 +86,7 @@
         </div>
 
         <nav aria-label="Navegação principal" class="flex-1 px-4 py-6 space-y-1.5 overflow-y-auto custom-scroll">
+          <p class="nav-group sidebar-label is-first">Finanças</p>
           <button data-view="dashboard" class="nav-item active-nav w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all">
             <i class="ph-fill ph-squares-four text-lg shrink-0"></i>
             <span class="sidebar-label">Dashboard</span>
@@ -102,10 +103,6 @@
             <i class="ph-bold ph-calendar text-lg shrink-0"></i>
             <span class="sidebar-label">Calendário</span>
           </button>
-          <button data-view="goals" class="nav-item w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all">
-            <i class="ph-bold ph-target text-lg shrink-0"></i>
-            <span class="sidebar-label">Metas</span>
-          </button>
           <button data-view="budget" class="nav-item w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all">
             <i class="ph-bold ph-wallet text-lg shrink-0"></i>
             <span class="sidebar-label">Orçamento</span>
@@ -114,6 +111,11 @@
             <i class="ph-bold ph-credit-card text-lg shrink-0"></i>
             <span class="sidebar-label">Contas e Cartões</span>
           </button>
+          <button data-view="goals" class="nav-item w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all">
+            <i class="ph-bold ph-target text-lg shrink-0"></i>
+            <span class="sidebar-label">Metas</span>
+          </button>
+          <p class="nav-group sidebar-label">Investimentos</p>
           <button data-view="investments" class="nav-item w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all">
             <i class="ph-bold ph-chart-line-up text-lg shrink-0"></i>
             <span class="sidebar-label">Investimentos</span>
@@ -121,6 +123,10 @@
           <button data-view="history" class="nav-item w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all">
             <i class="ph-bold ph-clock-counter-clockwise text-lg shrink-0"></i>
             <span class="sidebar-label">Histórico</span>
+          </button>
+          <button data-view="health" class="nav-item w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all">
+            <i class="ph-bold ph-heartbeat text-lg shrink-0"></i>
+            <span class="sidebar-label">Saúde da Carteira</span>
           </button>
           <button data-view="news" class="nav-item w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all">
             <i class="ph-bold ph-binoculars text-lg shrink-0"></i>
@@ -130,6 +136,7 @@
             <i class="ph-bold ph-funnel text-lg shrink-0"></i>
             <span class="sidebar-label">Análise</span>
           </button>
+          <p class="nav-group sidebar-label">Relatórios</p>
           <button data-view="reports" class="nav-item w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all">
             <i class="ph-bold ph-chart-pie-slice text-lg shrink-0"></i>
             <span class="sidebar-label">Relatórios</span>
@@ -137,10 +144,6 @@
           <button data-view="achievements" class="nav-item w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all">
             <i class="ph-bold ph-trophy text-lg shrink-0"></i>
             <span class="sidebar-label">Conquistas</span>
-          </button>
-          <button data-view="health" class="nav-item w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all">
-            <i class="ph-bold ph-heartbeat text-lg shrink-0"></i>
-            <span class="sidebar-label">Saúde da Carteira</span>
           </button>
 
           <div class="pt-4 mt-4 border-t border-slate-800/80 sidebar-label">
@@ -424,6 +427,7 @@
                   </div>
                 </div>
                 <ul id="proj-upcoming" class="mt-4 space-y-1.5 text-xs"></ul>
+                <div id="proj-forecast" class="mt-4 space-y-2"></div>
               </div>
 
               <div class="glass-card rounded-2xl p-5 sm:p-6">
@@ -1463,6 +1467,20 @@
                 </button>
               </div>
             </section>
+
+            <section class="glass-card rounded-2xl p-5 sm:p-6 animate-slide-up" id="ir-section">
+              <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
+                <div>
+                  <h3 class="font-bold text-base flex items-center gap-2"><i class="ph-bold ph-file-text text-lg" aria-hidden="true"></i> Informe para o Imposto de Renda</h3>
+                  <p class="text-xs text-slate-500">Bens e direitos pelo custo de aquisição, proventos isentos, JCP e vendas do ano. Confira com o informe da sua corretora.</p>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <button type="button" id="ir-export-csv" class="flex items-center gap-1.5 bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold px-3.5 py-2.5 rounded-xl transition-all"><i class="ph-bold ph-file-csv" aria-hidden="true"></i> CSV</button>
+                  <select id="ir-year" aria-label="Ano-calendário" class="bg-slate-900/70 border border-slate-800 rounded-xl px-3.5 py-2.5 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500 transition-all sm:w-32"></select>
+                </div>
+              </div>
+              <div id="ir-body" class="space-y-6"></div>
+            </section>
           </div>
 
           <!-- ======================= VIEW: SAÚDE DA CARTEIRA ======================= -->
@@ -1829,6 +1847,15 @@
       </div>
     </div>
 
+    <!-- ============ BARRA INFERIOR (celular) ============ -->
+    <nav id="bottom-nav" class="bottom-nav lg:hidden" aria-label="Atalhos">
+      <button type="button" data-view="dashboard" class="nav-item-link bottom-item"><i class="ph-bold ph-squares-four"></i><span>Início</span></button>
+      <button type="button" data-view="transactions" class="nav-item-link bottom-item"><i class="ph-bold ph-arrows-left-right"></i><span>Transações</span></button>
+      <button type="button" id="bottom-assistant" class="bottom-assistant" aria-label="Abrir o assistente"><i class="ph-fill ph-sparkle"></i></button>
+      <button type="button" data-view="investments" class="nav-item-link bottom-item"><i class="ph-bold ph-chart-line-up"></i><span>Investir</span></button>
+      <button type="button" id="bottom-more" class="bottom-item"><i class="ph-bold ph-dots-three-outline"></i><span>Mais</span></button>
+    </nav>
+
     <!-- ============ ASSISTENTE ============ -->
     <button type="button" id="assistant-fab" class="assistant-fab" aria-label="Abrir o assistente" aria-expanded="false" aria-controls="assistant-panel">
       <i class="ph-fill ph-sparkle"></i>
@@ -1845,6 +1872,8 @@
       <div id="assistant-log" class="assistant-log custom-scroll" aria-live="polite"></div>
       <div id="assistant-chips" class="flex gap-2 overflow-x-auto px-4 pb-2 custom-scroll"></div>
       <form id="assistant-form" class="flex items-end gap-2 p-3 pt-1">
+        <button type="button" id="assistant-attach" class="assistant-attach" aria-label="Anexar foto de nota ou recibo" title="Foto de nota ou recibo"><i class="ph-bold ph-camera"></i></button>
+        <input type="file" id="assistant-photo" accept="image/*" capture="environment" class="hidden" />
         <textarea id="assistant-input" rows="1" maxlength="600" placeholder="Ex: gastei 50 no mercado ontem" aria-label="Mensagem para o assistente" class="flex-1 resize-none bg-slate-900/80 border border-slate-800 rounded-2xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500 transition-all custom-scroll"></textarea>
         <button type="submit" class="assistant-send" aria-label="Enviar"><i class="ph-fill ph-paper-plane-tilt"></i></button>
       </form>

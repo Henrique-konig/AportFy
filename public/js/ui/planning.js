@@ -3,7 +3,7 @@
 // Cartões do Dashboard: saldo projetado do mês e reserva de emergência.
 // =========================================================
 
-import { averageMonthlyExpenses, emergencyReserve, projectMonthBalance, reserveAmount } from "../calc.js";
+import { averageMonthlyExpenses, buildCardInvoices, emergencyReserve, forecastLowPoint, projectMonthBalance, projectNextMonth, reserveAmount } from "../calc.js";
 import { refreshDropdown, enhanceSelect } from "../dropdown.js";
 import { escapeHtml, formatCurrency, formatDate, state, todayISO } from "./core.js";
 import { billsState, currentUnpaidInvoices } from "./bills.js";
@@ -69,6 +69,27 @@ export function renderPlanning() {
         </li>`
           )
           .join("") + (proj.upcoming.length > next.length ? `<li class="text-slate-500">e mais ${proj.upcoming.length - next.length}…</li>` : "");
+
+  // Previsão: ponto mais baixo do mês e o mês que vem
+  const { low, negative } = forecastLowPoint(proj, today);
+  const nextMonth = projectNextMonth({
+    today,
+    transactions: state.lastTransactions,
+    recurrences: planning.recurrences,
+    bills: billsState.bills,
+    invoices: billsState.cards.flatMap((card) => Object.values(buildCardInvoices(card, billsState.purchases, billsState.invoices))),
+  });
+  const day = (d) => `dia ${Number(d.slice(8))}`;
+  const lowLine = negative
+    ? `<p class="forecast-alert is-bad"><i class="ph-fill ph-warning"></i><span>No <b>${day(negative.date)}</b> o saldo do mês fica negativo (${formatCurrency(negative.balance)}). Menor ponto: ${formatCurrency(low.balance)} no ${day(low.date)}.</span></p>`
+    : proj.upcoming.length
+      ? `<p class="forecast-alert is-ok"><i class="ph-fill ph-shield-check"></i><span>O saldo do mês não fica negativo. Menor ponto: ${formatCurrency(low.balance)} no ${day(low.date)}.</span></p>`
+      : "";
+  const nextLine = state.lastTransactions.length
+    ? `<p class="forecast-alert ${nextMonth.projected < 0 ? "is-bad" : "is-next"}" title="Receitas ${formatCurrency(nextMonth.income)} · fixas ${formatCurrency(nextMonth.fixed)} · cartões ${formatCurrency(nextMonth.cards)} · variáveis (média) ${formatCurrency(nextMonth.variable)}">
+        <i class="ph-fill ph-calendar-plus"></i><span>Mês que vem: deve ${nextMonth.projected < 0 ? "faltar" : "sobrar"} <b>${formatCurrency(Math.abs(nextMonth.projected))}</b> (entra ${formatCurrency(nextMonth.income)}, sai ${formatCurrency(nextMonth.expense)}).</span></p>`
+    : "";
+  document.getElementById("proj-forecast").innerHTML = lowLine + nextLine;
 
   // Reserva de emergência
   const cfg = planning.reserve;

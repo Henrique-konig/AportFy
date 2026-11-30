@@ -11,10 +11,11 @@
 // (a Vercel envia "Authorization: Bearer <CRON_SECRET>" no cron).
 // =========================================================
 
-import { initializeApp, cert, getApps } from "firebase-admin/app";
+import { adminApp } from "../../lib/firebase-admin.js";
 import { getFirestore } from "firebase-admin/firestore";
 import { getMessaging } from "firebase-admin/messaging";
-import { buildPushReminders, buildUpcomingDividends, evaluateAlerts, unpaidInvoices, weeklyRange } from "../../public/js/calc.js";
+import { buildPushReminders, buildUpcomingDividends, evaluateAlerts, shiftMonth, unpaidInvoices, weeklyRange } from "../../public/js/calc.js";
+import { monthlySummaryReminder } from "../../public/js/insights.js";
 import { loadEtfs } from "../../lib/etfs.js";
 import { loadFundamentals } from "../../lib/fundamentus.js";
 import { fetchTickerDividends, TICKER_PATTERN } from "../../lib/b3.js";
@@ -23,13 +24,6 @@ export const config = { maxDuration: 60 };
 
 const DIVIDEND_CATEGORIES = ["FIIs", "Ações"];
 const INVALID_TOKEN_CODES = ["messaging/registration-token-not-registered", "messaging/invalid-registration-token", "messaging/invalid-argument"];
-
-function adminApp() {
-  if (getApps().length) return getApps()[0];
-  const raw = process.env.FIREBASE_SERVICE_ACCOUNT;
-  if (!raw) throw new Error("FIREBASE_SERVICE_ACCOUNT não configurada.");
-  return initializeApp({ credential: cert(JSON.parse(raw)) });
-}
 
 const docsOf = async (db, path) => (await db.collection(path).get()).docs.map((d) => ({ id: d.id, ...d.data() }));
 
@@ -101,9 +95,14 @@ export default async function handler(req, res) {
             ["bills", "cards", "cardPurchases", "cardInvoices", "investments"].map((name) => docsOf(db, `${space.path}/${name}`))
           );
           const week = weeklyRange(today);
-          const [transactions, dividends] = week
-            ? await Promise.all(["transactions", "dividends"].map(async (name) => (await db.collection(`${space.path}/${name}`).where("date", ">=", week.from).get()).docs.map((d) => d.data())))
+          // Dia 1º: resumo do mês que acabou (o score usa os 3 meses anteriores a ele).
+          const monthStart = today.endsWith("-01") ? `${shiftMonth(today.slice(0, 7), -4)}-01` : null;
+          const from = [week?.from, monthStart].filter(Boolean).sort()[0];
+          const [transactions, dividends] = from
+            ? await Promise.all(["transactions", "dividends"].map(async (name) => (await db.collection(`${space.path}/${name}`).where("date", ">=", from).get()).docs.map((d) => d.data())))
             : [];
+          const monthly = monthStart && monthlySummaryReminder(transactions, today);
+          if (monthly) reminders.push({ ...monthly, title: space.label + monthly.title });
           const eligible = investments.filter((inv) => DIVIDEND_CATEGORIES.includes(inv.category) && (Number(inv.quantity) || 0) > 0);
           const calendars = {};
           await Promise.all(eligible.map(async (inv) => (calendars[inv.ticker] = await calendarOf(inv))));

@@ -1202,7 +1202,10 @@ export function projectMonthBalance({ today, transactions = [], recurrences = []
 }
 
 /** Média de despesas dos últimos `months` meses completos que tiveram movimento (null sem histórico). */
-export function averageMonthlyExpenses(transactions, today, months = 3) {
+export const averageMonthlyExpenses = (transactions, today, months = 3) => averageMonthly(transactions, today, "expense", months);
+
+/** Média mensal de receitas ("income") ou despesas ("expense") dos últimos meses completos com movimento. */
+export function averageMonthly(transactions, today, type, months = 3) {
   const current = today.slice(0, 7);
   const byMonth = {};
   for (let i = 1; i <= months; i++) byMonth[shiftMonth(current, -i)] = { expense: 0, any: false };
@@ -1210,11 +1213,50 @@ export function averageMonthlyExpenses(transactions, today, months = 3) {
     const m = byMonth[String(t.date).slice(0, 7)];
     if (!m) return;
     m.any = true;
-    if (t.type === "expense") m.expense += Number(t.amount) || 0;
+    if (t.type === type) m.expense += Number(t.amount) || 0;
   });
   const active = Object.values(byMonth).filter((m) => m.any);
   if (active.length === 0) return null;
   return toCents(active.reduce((s, m) => s + m.expense, 0) / active.length) / 100;
+}
+
+/**
+ * Onde o saldo do mês chega no ponto mais baixo, seguindo os lançamentos previstos dia a dia
+ * (o que está atrasado conta como hoje). "negative" é o primeiro dia em que fica abaixo de zero.
+ */
+export function forecastLowPoint(projection, today) {
+  let balance = projection.realized;
+  let low = { date: today, balance: toCents(balance) / 100 };
+  let negative = balance < 0 ? { ...low } : null;
+  projection.upcoming.forEach((u) => {
+    balance += u.amount;
+    const point = { date: u.date < today ? today : u.date, balance: toCents(balance) / 100 };
+    if (point.balance < low.balance) low = point;
+    if (point.balance < 0 && !negative) negative = point;
+  });
+  return { low, negative };
+}
+
+/**
+ * Previsão do mês que vem: receitas (recorrentes ou a média dos últimos meses, o que for maior),
+ * recorrências de despesa, contas e faturas que vencem lá e o gasto variável (a média de despesas
+ * que não é recorrência nem conta fixa).
+ */
+export function projectNextMonth({ today, transactions = [], recurrences = [], bills = [], invoices = [] }) {
+  const month = shiftMonth(today.slice(0, 7), 1);
+  const sum = (list, f = (x) => x.amount) => list.reduce((acc, x) => acc + (Number(f(x)) || 0), 0);
+  const recIn = sum(recurrences.filter((r) => r.type === "income"));
+  const recOut = sum(recurrences.filter((r) => r.type !== "income"));
+  // Conta mensal do mês atual ainda não paga: a do mês que vem só é criada ao pagar, então conta também.
+  const fixedBills = sum(bills.filter((b) => !b.paid && (b.dueDate.slice(0, 7) === month || (b.recurring && b.dueDate.slice(0, 7) === today.slice(0, 7)))));
+  const cards = sum(invoices.filter((i) => !i.paid && i.dueDate.slice(0, 7) === month), (i) => i.total);
+  const avgIn = averageMonthly(transactions, today, "income") || 0;
+  const avgOut = averageMonthly(transactions, today, "expense") || 0;
+  const variable = Math.max(0, avgOut - recOut - fixedBills - cards);
+  const income = Math.max(recIn, avgIn);
+  const expense = recOut + fixedBills + cards + variable;
+  const r = (v) => toCents(v) / 100;
+  return { month, income: r(income), fixed: r(recOut + fixedBills), cards: r(cards), variable: r(variable), expense: r(expense), projected: r(income - expense) };
 }
 
 /**

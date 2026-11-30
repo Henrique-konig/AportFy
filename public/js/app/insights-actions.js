@@ -37,6 +37,23 @@ async function importStatement(file) {
   }
 }
 
+/**
+ * Pergunta à IA (/api/assistente). Devolve null quando a IA não está configurada (o app usa o modo local),
+ * {error} quando falhou, ou {kind, entries, answer}.
+ */
+async function askAI({ text, image, today, categories }) {
+  const token = await session.activeUser?.getIdToken?.();
+  if (!token) return null;
+  const res = await fetch("/api/assistente", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+    body: JSON.stringify({ text, image, today, categories, transactions: session.latestTransactions.slice(0, 300) }),
+  });
+  if (res.status === 503 || res.status === 404) return null;
+  const data = await res.json().catch(() => ({}));
+  return res.ok ? data : { error: data.error || "A IA não respondeu." };
+}
+
 export function bindInsightsActions() {
   ui.bindInsights();
   ui.bindWrapped();
@@ -44,6 +61,7 @@ export function bindInsightsActions() {
     getTransactions: () => session.latestTransactions,
     onCommit: (list) => addTransactions(session.activeMode, activeSpaceId(), withPayer(list)),
     onUndo: removeAll,
+    askAI,
   });
   const input = document.getElementById("statement-import-file");
   input?.addEventListener("change", () => {

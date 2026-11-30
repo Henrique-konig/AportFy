@@ -5,7 +5,7 @@
 
 import * as ui from "../ui.js";
 import { recurrenceDateForMonth, registerPurchase, unrecordedQuantity } from "../calc.js";
-import { addTransaction, listenToBudgets, listenToDividends, listenToGoals, listenToInvestments, listenToPortfolioSettings, listenToRecurrences, listenToTransactions, updateInvestments, updateRecurrence } from "../db.js";
+import { addTransaction, listenToSettingsDoc, listenToBudgets, listenToDividends, listenToGoals, listenToInvestments, listenToPortfolioSettings, listenToRecurrences, listenToTransactions, updateInvestments, updateRecurrence } from "../db.js";
 import { stopExtras, subscribeExtras } from "./bills-actions.js";
 import { refreshUpcomingDividends } from "./dividend-sync.js";
 import { refreshMarketIndices } from "./quotes.js";
@@ -34,6 +34,7 @@ let unsubscribeBudgets = null;
 let unsubscribePortfolioSettings = null;
 let unsubscribeRecurrences = null;
 let recurrencesProcessing = false;
+let unsubscribeLook = null; // aparência salva na conta (sempre a do espaço pessoal)
 
 /* ---------------------------------------------------------------
    Assinatura de dados (Firestore) de acordo com o modo ativo
@@ -122,6 +123,9 @@ export function subscribeToActiveCollection() {
     unsubscribeRecurrences = null;
   }
 
+  unsubscribeLook?.();
+  unsubscribeLook = listenToSettingsDoc("personal", session.activeUser.uid, "look", (remote) => ui.applyRemoteLook(remote));
+
   const id = session.activeMode === "couple" ? session.activeCoupleId : session.activeUser.uid;
   if (!id) return;
   subscribeExtras(id);
@@ -163,6 +167,7 @@ export function subscribeToActiveCollection() {
     session.latestInvestments = investments;
     if (!meta?.fromCache) recordMissingPurchases(investments, id);
     ui.renderInvestments(investments);
+    ui.renderIr({ investments });
     refreshUpcomingDividends();
     refreshMarketIndices();
     syncOnboarding("investments");
@@ -180,6 +185,7 @@ export function subscribeToActiveCollection() {
     if (!meta?.fromCache) session.dividendsLoaded = true;
     ui.renderDividendsData(dividends);
     ui.renderInsights({ dividends });
+    ui.renderIr({ dividends });
     if (firstLoad) refreshUpcomingDividends();
   }));
 
@@ -224,6 +230,8 @@ export async function switchMode(mode) {
 
 export function unsubscribeAll() {
   stopExtras();
+  unsubscribeLook?.();
+  unsubscribeLook = null;
   for (const stop of [unsubscribeTransactions, unsubscribeGoals, unsubscribeInvestments, unsubscribeDividends, unsubscribeBudgets, unsubscribePortfolioSettings, unsubscribeRecurrences]) {
     stop?.();
   }
