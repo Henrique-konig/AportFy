@@ -137,6 +137,7 @@ O AportFy reúne em um só painel o dia a dia financeiro (receitas, despesas, me
 **App e acessibilidade**
 - **Instalável (PWA):** pode ser instalado no celular ou no computador e abre como aplicativo; a interface carrega mesmo sem internet e os dados já vistos ficam disponíveis offline (cache do Firestore).
 - **Tema claro, escuro ou do sistema**, pelo botão no cabeçalho ou em Configurações.
+- **Aparência personalizada** (Configurações > Aparência): 12 cores prontas ou qualquer cor para o modo Pessoal e para o Casal, e papel de parede (Aurora, Galáxia, Pôr do sol, Oceano, Floresta, Grafite, Sua cor ou uma imagem sua). Com papel de parede, os cartões viram vidro translúcido, com opacidade, desfoque e escurecimento do fundo ajustáveis. Fica salvo no aparelho.
 - **Modo privacidade** (ícone de olho no cabeçalho): esconde todos os valores em reais e borra os gráficos, para usar o app em público. A escolha fica salva no aparelho.
 - **Notificações** com o app fechado (Configurações → Notificações): uma vez por dia, de manhã, lembra das contas e faturas que vencem hoje ou amanhã (ou venceram ontem) e dos proventos que caem no dia seguinte, e avisa com 3 dias de antecedência das contas e faturas que vão vencer. Toda segunda-feira vem também o **resumo da semana** (quanto gastou, recebeu e quanto entrou de proventos). Tocar na notificação abre a aba certa.
 - Navegação por teclado (selects customizados, modais com Esc e foco preso), link "Pular para o conteúdo", rótulos para leitores de tela e respeito a "reduzir movimento".

@@ -27,6 +27,15 @@ const THEME_SCRIPT = `try {
 } catch (e) {}
 try {
   if (localStorage.getItem("aportfy_privacy") === "1") document.documentElement.classList.add("privacy-on");
+} catch (e) {}
+try {
+  var look = JSON.parse(localStorage.getItem("aportfy_look") || "null"), root = document.documentElement;
+  if (look) {
+    for (var k in look.vars || {}) root.style.setProperty(k, look.vars[k]);
+    var img = look.wallpaper === "custom" && localStorage.getItem("aportfy_wallpaper");
+    if (img) root.style.setProperty("--wallpaper-img", 'url("' + img + '")');
+    if (look.wallpaper && look.wallpaper !== "none" && (look.wallpaper !== "custom" || img)) root.dataset.wallpaper = look.wallpaper;
+  }
 } catch (e) {}`;
 
 export default function RootLayout({ children }) {
@@ -64,6 +73,8 @@ export default function RootLayout({ children }) {
         <link rel="stylesheet" href="/css/tailwind.css" />
       </head>
       <body className="bg-slate-950 text-slate-100 font-sans antialiased overflow-x-hidden" suppressHydrationWarning>
+        {/* Papel de parede escolhido em Configurações > Aparência (fica atrás de tudo). */}
+        <div id="app-wallpaper" aria-hidden="true" />
         {children}
       </body>
     </html>

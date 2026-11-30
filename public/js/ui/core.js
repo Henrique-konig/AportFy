@@ -469,8 +469,11 @@ export function formatDate(isoDate) {
   return `${day}/${month}/${year}`;
 }
 
+/** Cor do modo em hex, lida das variáveis do tema (o usuário escolhe em Configurações > Aparência). */
 export function getModeColor(mode = state.currentMode) {
-  return mode === "couple" ? "#ec4899" : "#19f58a";
+  const fallback = mode === "couple" ? "#ec4899" : "#19f58a";
+  const rgb = getComputedStyle(document.documentElement).getPropertyValue(mode === "couple" ? "--couple-500" : "--accent-500").trim().split(/\s+/).map(Number);
+  return rgb.length === 3 && rgb.every(Number.isFinite) ? `#${rgb.map((v) => v.toString(16).padStart(2, "0")).join("")}` : fallback;
 }
 
 export function todayISO() {

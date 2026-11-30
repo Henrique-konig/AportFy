@@ -14,16 +14,12 @@ export default {
         mono: ["Geist Mono", "ui-monospace", "monospace"],
       },
       colors: {
-        // Paleta preta com detalhes vibrantes (verde neon no modo Pessoal, rosa no Casal).
+        // Paleta preta com detalhes vibrantes. "blue" é a cor do modo Pessoal e "purple"/"couple" a do Casal:
+        // as duas vêm de variáveis CSS (--accent-*, --couple-*) que o usuário troca em Configurações > Aparência.
         slate: { 50: "#fafafa", 100: "#f4f4f5", 200: "#e4e4e7", 300: "#d4d4d8", 400: "#a1a1aa", 500: "#71717a", 600: "#52525b", 700: "#3a3a42", 800: "#1f1f26", 900: "#0e0e12", 950: "#000000" },
-        blue: { 50: "#ecfff5", 100: "#d1ffe6", 200: "#a3ffcf", 300: "#69ffb0", 400: "#2dff8f", 500: "#19f58a", 600: "#00d66f", 700: "#00a855", 800: "#00763c", 900: "#00532b", 950: "#003119" },
-        purple: { 300: "#f9a8d4", 400: "#f472b6", 500: "#ec4899", 600: "#db2777", 700: "#be185d" },
-        couple: {
-          50: "#fdf2f8",
-          500: "#ec4899",
-          600: "#db2777",
-          700: "#be185d",
-        },
+        blue: { 50: "rgb(var(--accent-50) / <alpha-value>)", 100: "rgb(var(--accent-100) / <alpha-value>)", 200: "rgb(var(--accent-200) / <alpha-value>)", 300: "rgb(var(--accent-300) / <alpha-value>)", 400: "rgb(var(--accent-400) / <alpha-value>)", 500: "rgb(var(--accent-500) / <alpha-value>)", 600: "rgb(var(--accent-600) / <alpha-value>)", 700: "rgb(var(--accent-700) / <alpha-value>)", 800: "rgb(var(--accent-800) / <alpha-value>)", 900: "rgb(var(--accent-900) / <alpha-value>)", 950: "rgb(var(--accent-950) / <alpha-value>)" },
+        purple: { 300: "rgb(var(--couple-300) / <alpha-value>)", 400: "rgb(var(--couple-400) / <alpha-value>)", 500: "rgb(var(--couple-500) / <alpha-value>)", 600: "rgb(var(--couple-600) / <alpha-value>)", 700: "rgb(var(--couple-700) / <alpha-value>)" },
+        couple: { 50: "rgb(var(--couple-50) / <alpha-value>)", 500: "rgb(var(--couple-500) / <alpha-value>)", 600: "rgb(var(--couple-600) / <alpha-value>)", 700: "rgb(var(--couple-700) / <alpha-value>)" },
       },
       animation: {
         "fade-in": "fadeIn 0.6s ease-out forwards",
