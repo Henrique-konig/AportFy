@@ -1,0 +1,110 @@
+// Assistente, extrato, calendário, conquistas, relatórios novos e retrospectiva.
+import { test, expect } from "@playwright/test";
+import { openApp, readCollection, iso, UID } from "./helpers.js";
+
+const SHOTS = process.env.E2E_SHOTS; // pasta para prints (opcional, só para conferir o visual)
+const shot = (page, name) => SHOTS && page.screenshot({ path: `${SHOTS}/${name}.png` });
+
+const month = (offset) => {
+  const d = new Date();
+  d.setDate(1);
+  d.setMonth(d.getMonth() + offset);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+};
+const seed = {};
+[-3, -2, -1, 0].forEach((m, i) => {
+  seed[`users/${UID}/transactions/s${i}`] = { description: "Salário", amount: 5000, type: "income", category: "Salário", date: `${month(m)}-05` };
+  seed[`users/${UID}/transactions/n${i}`] = { description: "Netflix", amount: 55.9, type: "expense", category: "Lazer", date: `${month(m)}-10` };
+  seed[`users/${UID}/transactions/m${i}`] = { description: "Mercado", amount: m === 0 ? 1400 : 600, type: "expense", category: "Alimentação", date: `${month(m)}-02` };
+});
+seed[`users/${UID}/bills/b1`] = { description: "Conta de luz", amount: 180, category: "Moradia", dueDate: `${month(0)}-25`, paid: false, paidAt: null, recurring: false };
+
+test.describe("assistente e relatórios novos", () => {
+  test("assistente lança a compra do mercado com itens e o salário", async ({ page }) => {
+    await openApp(page, { seed });
+    await page.locator("#assistant-fab").click();
+    await expect(page.locator("#assistant-panel")).toBeVisible();
+    await page.fill("#assistant-input", "Fiz uma compra ontem no mercado de 50 reais, nela foi 20 reais em carne de gado e 30 reais em carne de frango");
+    await page.keyboard.press("Enter");
+    await expect(page.locator(".assistant-item")).toHaveCount(2);
+    await shot(page, "assistant-preview");
+    await page.locator('[data-act="confirm"]').click();
+    await expect(page.locator("#assistant-log")).toContainText("2 lançamentos feitos");
+
+    await page.fill("#assistant-input", "hoje recebi meu salario de 1500 reais");
+    await page.keyboard.press("Enter");
+    await page.locator('[data-act="confirm"]').last().click();
+    await expect(page.locator("#assistant-log")).toContainText("Lançado");
+
+    const saved = await readCollection(page, `users/${UID}/transactions`);
+    expect(saved.filter((t) => t.description?.startsWith("Carne")).map((t) => [t.description, t.amount, t.category, t.date])).toEqual([
+      ["Carne de gado (Mercado)", 20, "Alimentação", iso(-1)],
+      ["Carne de frango (Mercado)", 30, "Alimentação", iso(-1)],
+    ]);
+    expect(saved.find((t) => t.amount === 1500)).toMatchObject({ type: "income", category: "Salário", date: iso(0) });
+
+    // Os avisos do banco em rajada viram um redesenho só depois de 150 ms (js/gate.js).
+    await page.waitForTimeout(400);
+    await page.fill("#assistant-input", "quanto gastei com carne?");
+    await page.keyboard.press("Enter");
+    await expect(page.locator(".assistant-msg.is-bot").last()).toContainText("50,00");
+    await shot(page, "assistant-done");
+
+    // Desfazer remove o que acabou de entrar.
+    await page.locator('[data-act="undo"]').first().click();
+    await expect.poll(async () => (await readCollection(page, `users/${UID}/transactions`)).filter((t) => t.description?.startsWith("Carne")).length).toBe(0);
+  });
+
+  test("extrato, calendário, conquistas e relatórios mostram os dados", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    await openApp(page, { seed });
+
+    await page.locator('.nav-item[data-view="statement"]').click();
+    await expect(page.locator("#statement-list .stmt-day").first()).toBeVisible();
+    await expect(page.locator("#statement-list")).toContainText("Saldo do dia");
+    await page.fill("#statement-search", "netflix");
+    await expect(page.locator("#statement-list .stmt-row")).toHaveCount(4);
+    await page.fill("#statement-search", "");
+    await shot(page, "statement");
+
+    await page.locator('.nav-item[data-view="calendar"]').click();
+    await page.locator(`[data-cal-day="${month(0)}-25"]`).click();
+    await expect(page.locator("#cal-day-list")).toContainText("Conta de luz");
+    await shot(page, "calendar");
+
+    await page.locator('.nav-item[data-view="achievements"]').click();
+    await expect(page.locator("#ach-grid .ach-card.is-done").first()).toBeVisible();
+    await expect(page.locator("#score-value")).not.toHaveText("—");
+    await shot(page, "achievements");
+
+    await page.locator('.nav-item[data-view="reports"]').click();
+    await expect(page.locator("#report-subscriptions")).toContainText("Netflix");
+    await expect(page.locator("#report-anomalies")).toContainText("Alimentação");
+    await expect(page.locator("#report-503020 .rule-bar")).toBeVisible();
+    await expect(page.locator("#report-annual .heatmap")).toBeVisible();
+    await shot(page, "reports");
+    await page.locator("#report-annual").scrollIntoViewIfNeeded();
+    await shot(page, "reports-annual");
+
+    await page.locator("#reports-wrapped").click();
+    await expect(page.locator("#wrapped")).toBeVisible();
+    await expect(page.locator("#wrapped-slide")).toContainText("Retrospectiva");
+    await page.locator("#wrapped-next").click();
+    await expect(page.locator("#wrapped-slide")).toContainText("gastou");
+    await shot(page, "wrapped");
+    await page.keyboard.press("Escape");
+    await expect(page.locator("#wrapped")).toBeHidden();
+  });
+
+  test("importa extrato CSV sem duplicar", async ({ page }) => {
+    await openApp(page, { seed });
+    await page.locator('.nav-item[data-view="statement"]').click();
+    page.on("dialog", (d) => d.accept());
+    const csv = `Data,Valor,Identificador,Descrição\n02/${month(0).slice(5)}/${month(0).slice(0, 4)},-1400.00,x,Mercado\n03/${month(0).slice(5)}/${month(0).slice(0, 4)},-32.50,y,Uber *Trip`;
+    await page.setInputFiles("#statement-import-file", { name: "nubank.csv", mimeType: "text/csv", buffer: Buffer.from(csv) });
+    await expect(page.locator("#statement-list")).toContainText("Uber *Trip");
+    const saved = await readCollection(page, `users/${UID}/transactions`);
+    expect(saved.filter((t) => t.description === "Uber *Trip")).toMatchObject([{ amount: 32.5, type: "expense", category: "Transporte" }]);
+    expect(saved.filter((t) => t.description === "Mercado")).toHaveLength(4);
+  });
+});

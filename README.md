@@ -107,6 +107,18 @@ O AportFy reúne em um só painel o dia a dia financeiro (receitas, despesas, me
 **Relatórios**
 - Receitas, despesas e economia líquida por mês/ano ou acumulado, maiores categorias e maiores despesas, e fluxo de caixa de 12 meses.
 - **Exportar:** CSV das transações do período (abre direto no Excel, com vírgula decimal) e PDF do relatório (pela impressão do navegador, só com a aba Relatórios, em fundo branco).
+- **Comparativo com o mês anterior** por categoria, **regra 50/30/20**, **gastos fora do padrão** (categoria 30% acima da média dos 3 meses anteriores) e **assinaturas e gastos fixos** (mesma despesa em 3+ meses, com custo por ano e aviso de "parou?").
+- **Relatório anual:** totais, taxa de poupança, barras mês a mês, mapa de calor por categoria e os 10 maiores gastos.
+- **Retrospectiva:** o mês em "stories" (quanto gastou, para onde foi, maior gasto, resultado e score).
+
+**Extrato, calendário e conquistas**
+- **Extrato** dia a dia com o saldo acumulado ao fim de cada dia, busca e filtros. **Importar OFX/CSV** do banco (Nubank conta e cartão, Inter e CSVs com data/valor/descrição): categoriza pela descrição, não duplica o que já existe e dá para desfazer.
+- **Calendário financeiro:** transações, contas a pagar, faturas, recorrências previstas e proventos em cada dia do mês.
+- **Score financeiro** mensal (0 a 100) com a evolução de 12 meses e **conquistas** (sequência de meses no azul, poupar 20%, 30 dias sem delivery…).
+
+**Assistente** (botão ✦ no canto)
+- Escreva em português e ele lança: *"fiz uma compra ontem no mercado de 50 reais, nela foi 20 em carne de gado e 30 em frango"* vira dois lançamentos; *"hoje recebi meu salário de 1500"* vira receita. Mostra a prévia editável antes de salvar e permite desfazer.
+- Responde perguntas: *"quanto gastei com mercado este mês?"*, *"qual meu saldo?"*, *"maiores gastos da semana"*. Tudo roda no aparelho, sem IA externa.
 
 **Saúde da Carteira**
 - Nota de 0 a 100 com quatro componentes: alinhamento às metas por categoria, concentração por ativo, diversificação (número efetivo de ativos) e dependência de poucos pagadores de proventos.

@@ -9,6 +9,7 @@ import { passwordProblem } from "../calc.js";
 import { saveSettingsDoc } from "../db.js";
 import { bindBillsActions } from "./bills-actions.js";
 import { bindFinance } from "./bind-finance.js";
+import { bindInsightsActions } from "./insights-actions.js";
 import { bindInvestments } from "./bind-investments.js";
 import { bindSettings } from "./bind-settings.js";
 import { loadNewsView } from "./news-feed.js";
@@ -101,6 +102,7 @@ export function initUIBindings() {
   });
 
   bindFinance();
+  bindInsightsActions();
   bindInvestments();
   bindSettings();
 

@@ -45,6 +45,7 @@ export function refreshDashboard() {
   ui.updateCharts(session.latestTransactions);
   ui.renderReports(session.latestTransactions);
   ui.renderBudgets(session.latestBudgets, session.latestTransactions);
+  ui.renderInsights({ transactions: session.latestTransactions });
 }
 
 /**
@@ -178,6 +179,7 @@ export function subscribeToActiveCollection() {
     session.latestDividends = dividends;
     if (!meta?.fromCache) session.dividendsLoaded = true;
     ui.renderDividendsData(dividends);
+    ui.renderInsights({ dividends });
     if (firstLoad) refreshUpcomingDividends();
   }));
 
@@ -207,6 +209,7 @@ export function subscribeToActiveCollection() {
     session.latestRecurrences = recurrences;
     ui.renderRecurrences(recurrences);
     ui.setPlanningData({ recurrences });
+    ui.renderInsights({ recurrences });
     // Lançar recorrências com dado do cache local poderia duplicar o que outro aparelho já lançou.
     if (!meta?.fromCache) processRecurrences(recurrences);
   }));

@@ -40,3 +40,6 @@ export * from "./ui/networth.js";
 export * from "./ui/split.js";
 export * from "./ui/motion.js";
 export * from "./ui/compare.js";
+export * from "./ui/insights.js";
+export * from "./ui/wrapped.js";
+export * from "./ui/assistant.js";
