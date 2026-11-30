@@ -210,6 +210,34 @@ test.describe("assistente com IA (simulada) em todo o app", () => {
     await shot(page, "assistant-market");
   });
 
+  test("sem IA, continua o assunto, calcula, lembra e busca na Wikipédia", async ({ page }) => {
+    await openApp(page, { seed });
+    await page.route("https://pt.wikipedia.org/**", (r) => r.fulfill({ json: { query: { pages: { 1: { title: "Santos Dumont", extract: "Alberto Santos-Dumont foi um inventor brasileiro.", fullurl: "https://pt.wikipedia.org/wiki/Santos_Dumont" } } } } }));
+    await page.waitForTimeout(400);
+    await page.locator('.nav-item[data-view="assistant"]').click();
+    const ask = async (text) => (await page.fill("#assistant-input", text), await page.keyboard.press("Enter"));
+    const last = () => page.locator(".assistant-msg.is-bot").last();
+    await ask("quanto gastei com mercado esse mês?");
+    await expect(last()).toContainText("1.400,00");
+    await ask("e no mês passado?");
+    await expect(last()).toContainText("600,00");
+    await ask("quanto rende 1000 a 1% ao mês por 12 meses?");
+    await expect(last()).toContainText("1.126,83");
+    await ask("o que é CDI?");
+    await expect(last()).toContainText("régua da renda fixa");
+    await ask("lembre que o aluguel vence dia 5");
+    await ask("quem foi Santos Dumont?");
+    await expect(last()).toContainText("inventor brasileiro");
+    await shot(page, "assistant-brain");
+
+    // Depois de recarregar, a conversa e a memória continuam.
+    await page.reload();
+    await page.locator('.nav-item[data-view="assistant"]').click();
+    await expect(page.locator("#assistant-log")).toContainText("inventor brasileiro");
+    await ask("quando vence o aluguel?");
+    await expect(last()).toContainText("o aluguel vence dia 5");
+  });
+
   test("sem IA, cria conta mensal, guarda na meta e paga a conta de luz", async ({ page }) => {
     await openApp(page, { seed: { ...seed, [`users/${UID}/goals/g1`]: { name: "Viagem", targetAmount: 5000, currentAmount: 0, deadline: null } } });
     await page.waitForTimeout(400);

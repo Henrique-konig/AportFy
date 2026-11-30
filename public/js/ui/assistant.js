@@ -7,7 +7,8 @@
 import { AI_EFFORTS, AI_MODELS, DEFAULT_AI, aiEffort, aiModel } from "../ai-models.js";
 import { answerQuestion, answerTopic, isQuestion } from "../assistant.js";
 import { parseLocal } from "../assistant-commands.js";
-import { answerMarket, isMarketQuestion } from "../assistant-market.js";
+import { askWikipedia, calculate, followUp, glossary, memoryCommand, recall, wikiTopic } from "../assistant-brain.js";
+import { answerMarket, isMarketQuestion, tickersIn } from "../assistant-market.js";
 import { escapeHtml, formatCurrency } from "./core.js";
 import { localToday } from "./insights.js";
 import { imageToDataUrl } from "./look.js";
@@ -26,10 +27,15 @@ const EXAMPLES = [
   "Conta de internet de 120 todo dia 10",
   "Me dá dicas para economizar",
   "Qual a previsão do mês que vem?",
+  "Quanto rende 10 mil no CDI em 2 anos?",
+  "O que é dividend yield?",
+  "Lembre que o aluguel vence dia 5",
 ];
 const HELP = `Eu cuido do app inteiro: transações, contas, cartões, metas, orçamentos, recorrências e investimentos. Conte o que aconteceu ou pergunte. Antes de salvar eu mostro tudo para você conferir.<br><br>
 <b>Lançar e criar</b><br>• gastei 35,90 no uber hoje<br>• comprei um celular de 2400 em 12x no Nubank<br>• conta de internet de 120 todo dia 10 · paguei a conta de luz<br>• novo cartão Inter limite 3000 fecha dia 3 vence dia 10<br>• criar meta Viagem de 5000 até dezembro · coloca 200 na meta Viagem<br>• orçamento de 800 para alimentação<br>• recebo salário de 3000 todo dia 5<br>• comprei 5 PETR4 a 38 ontem · vendi 10 MXRF11 a 10,80<br>• recebi 35 de dividendos de MXRF11<br><br>
-<b>Perguntar</b><br>• quanto está a cota do MXRF11? · compare PETR4 e VALE3 · preço do bitcoin<br>• qual a Selic? · como está o mercado hoje? · taxas do Tesouro<br>• quanto gastei com mercado esse mês? · qual meu saldo?<br>• como estão minhas metas? · quais contas vencem?<br>• qual meu score? · minhas assinaturas<br>• previsão do mês que vem · dicas para economizar`;
+<b>Perguntar</b><br>• quanto está a cota do MXRF11? · compare PETR4 e VALE3 · preço do bitcoin<br>• qual a Selic? · como está o mercado hoje? · taxas do Tesouro<br>• quanto gastei com mercado esse mês? · qual meu saldo?<br>• como estão minhas metas? · quais contas vencem?<br>• qual meu score? · minhas assinaturas<br>• previsão do mês que vem · dicas para economizar<br>• e no mês passado? · e o dividend yield dele? (eu lembro do assunto)<br><br>
+<b>Saber e calcular</b><br>• o que é CDI? · diferença entre CDB e LCI · como funciona o come-cotas?<br>• quanto rende 10 mil no CDI em 2 anos? · se eu investir 500 por mês por 10 anos a 10% ao ano<br>• quanto preciso guardar por mês para juntar 20 mil em 3 anos? · 15% de 2400<br>• quem foi Santos Dumont? (Wikipédia)<br><br>
+<b>Memória</b><br>• meu nome é Ana · lembre que o aluguel vence dia 5 · o que você lembra?`;
 
 let api = { getData: () => ({ transactions: [] }), runActions: async () => ({ done: 0, errors: [], undo: async () => {} }), askAI: null };
 let aiAvailable = true;
@@ -42,6 +48,23 @@ let ai = (() => {
     return { ...DEFAULT_AI };
   }
 })();
+// Memória: o que você pediu para lembrar (fica neste navegador) e o assunto da conversa.
+const MEM_KEY = "aportfy_memory";
+const CHAT_KEY = "aportfy_chat";
+const load = (key, fallback) => {
+  try {
+    return JSON.parse(localStorage.getItem(key)) || fallback;
+  } catch {
+    return fallback;
+  }
+};
+const store = (key, value) => {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch {}
+};
+let mem = load(MEM_KEY, { name: "", notes: [] });
+let ctx = { prev: "", kind: "", tickers: [] }; // última pergunta respondida, de que tipo e quais ativos
 let pendingImage = null; // foto anexada, enviada junto com a próxima mensagem
 const pending = new Map(); // id da prévia → ações
 const undos = new Map(); // id → desfazer
@@ -130,13 +153,38 @@ async function handle(text, image = null) {
   bubble(`${image ? `<img src="${image}" alt="Foto enviada" class="assistant-photo" />` : ""}${text2html(text)}`, "user");
   const today = localToday();
   if (/^\s*(ajuda|help|como funciona|o que (voce|você) faz)\??\s*$/i.test(text)) return bubble(HELP);
+  const said = (answer, kind, tickers = []) => ((ctx = { prev: text, kind, tickers }), bubble(text2html(answer)));
+  const typing = (label) => bubble(`<span class="assistant-typing" aria-label="Consultando"><i></i><i></i><i></i></span><span class="assistant-thinking">${label}</span>`);
+
+  if (!image) {
+    // Memória: nome e anotações.
+    const mc = memoryCommand(text);
+    if (mc?.type === "name") return (mem.name = mc.value), store(MEM_KEY, mem), bubble(`Prazer, ${escapeHtml(mem.name)}! Vou lembrar.`);
+    if (mc?.type === "note") return mem.notes.push(mc.value), (mem.notes = mem.notes.slice(-50)), store(MEM_KEY, mem), bubble(`Anotado: "${escapeHtml(mc.value)}". Pergunte quando quiser.`);
+    if (mc?.type === "forget") return (mem = { name: "", notes: [] }), store(MEM_KEY, mem), bubble("Pronto, esqueci tudo o que você tinha pedido para lembrar.");
+    if (mc?.type === "list")
+      return bubble(mem.name || mem.notes.length ? text2html([mem.name && `Seu nome: ${mem.name}`, ...mem.notes.map((n) => `• ${n}`)].filter(Boolean).join("\n")) : `Ainda não sei nada sobre você. Diga <b>"meu nome é…"</b> ou <b>"lembre que…"</b>.`);
+
+    // Continuação da conversa: "e no mês passado?", "e o dividend yield dele?", "e o FII?".
+    if (ctx.kind === "data" || ctx.kind === "calc") text = followUp(ctx.prev, text) || text;
+    else if (ctx.kind === "glossary" && /^\s*e\s+/i.test(text)) text = `o que é ${text.replace(/^\s*e\s+(?:o|a|os|as)?\s*/i, "")}`;
+    else if (ctx.kind === "market" && ctx.tickers.length && !tickersIn(text).length && /^\s*e\s|\b(dele|dela|desse|dessa|deste|desta|ele|ela|esse ativo|essa acao|essa ação|esse fii)\b/i.test(text))
+      text = `${text} ${ctx.tickers.join(" ")}`;
+
+    // Contas (juros compostos, quanto guardar, %, aritmética) e glossário: na hora, sem internet.
+    const rates = async () => (await api.market?.overview?.())?.taxas;
+    const calc = await calculate(text, { fmt: formatCurrency, rates }).catch(() => null);
+    if (calc) return said(calc, "calc");
+    const term = glossary(text);
+    if (term) return said(term, "glossary");
+  }
 
   // Mercado (cotação, indicadores, proventos, taxas): dados ao vivo, com ou sem IA.
   if (api.market && !image && isMarketQuestion(text)) {
-    const typing = bubble(`<span class="assistant-typing" aria-label="Consultando"><i></i><i></i><i></i></span><span class="assistant-thinking">consultando o mercado</span>`);
+    const t = typing("consultando o mercado");
     const answer = await answerMarket(text, { today, data: api.getData(), fmt: formatCurrency, fetchers: api.market }).catch(() => null);
-    typing.remove();
-    if (answer) return bubble(text2html(answer));
+    t.remove();
+    if (answer) return said(answer, "market", tickersIn(text).slice(0, 3).map((x) => x.t));
   }
 
   // IA (Claude), quando configurada: enxerga e mexe no app inteiro. Sem ela (ou se falhar), segue o modo local.
@@ -161,14 +209,25 @@ async function handle(text, image = null) {
   }
   if (image) return bubble("Para ler fotos de notas é preciso ativar a IA do assistente (veja o README).");
   // Modo grátis: entende comandos para o app inteiro e responde com os dados, tudo no aparelho.
-  if (/^\s*(oi|ola|olá|bom dia|boa tarde|boa noite|e ai|eae|opa)\b[\s!.?]*$/i.test(text)) return bubble("Oi! Me conte um gasto, uma conta, uma meta ou um investimento, ou pergunte algo sobre seu dinheiro. Digite <b>ajuda</b> para ver exemplos.");
+  if (/^\s*(oi|ola|olá|bom dia|boa tarde|boa noite|e ai|eae|opa)\b[\s!.?]*$/i.test(text)) return bubble(`Oi${mem.name ? `, ${escapeHtml(mem.name)}` : ""}! Me conte um gasto, uma conta, uma meta ou um investimento, ou pergunte algo sobre seu dinheiro. Digite <b>ajuda</b> para ver exemplos.`);
   if (/^\s*(obrigad[oa]|valeu|vlw|brigad[oa])\b/i.test(text)) return bubble("Por nada! É só chamar.");
   const data = api.getData();
   const question = isQuestion(text) || /\?\s*$/.test(text);
   const items = question ? [] : parseLocal(text, today, data, categories());
   if (items.length) return showActions(items);
   const answer = question ? answerQuestion(text, data, today, formatCurrency) : answerTopic(text, data, today, formatCurrency);
-  if (answer) return bubble(text2html(answer));
+  // Algo que você pediu para eu lembrar? Vai junto com a resposta (ou sozinho).
+  const notes = recall(text, mem.notes).slice(-3);
+  const remembered = notes.length ? `${answer ? "\n\n" : ""}Você me pediu para lembrar:\n${notes.map((n) => `• ${n}`).join("\n")}` : "";
+  if (answer || notes.length) return said(`${answer || ""}${remembered}`, answer ? "data" : "note");
+  // Pergunta de conhecimento geral: resumo da Wikipédia.
+  const topic = wikiTopic(text);
+  if (topic) {
+    const t = typing("procurando na Wikipédia");
+    const wiki = await askWikipedia(topic).catch(() => null);
+    t.remove();
+    if (wiki) return (ctx = { prev: text, kind: "wiki", tickers: [] }), bubble(`${text2html(wiki.extract)}<br><a href="${escapeHtml(wiki.url)}" target="_blank" rel="noopener" class="text-[11px] text-slate-400 underline">Fonte: Wikipédia · ${escapeHtml(wiki.title)}</a>`);
+  }
   bubble(`Não entendi. Tente <b>"gastei 50 no mercado hoje"</b>, <b>"conta de luz de 180 todo dia 10"</b> ou pergunte <b>"como estão minhas metas?"</b>. Digite <b>ajuda</b> para mais exemplos.`);
 }
 
@@ -233,7 +292,23 @@ function setAi(changes) {
 function greet() {
   $("assistant-log").innerHTML = "";
   pending.clear();
-  bubble(`Olá! ${HELP}`);
+  ctx = { prev: "", kind: "", tickers: [] };
+  bubble(`Olá${mem.name ? `, ${escapeHtml(mem.name)}` : ""}! ${HELP}`);
+}
+
+/** Conversa salva neste navegador (sem prévias pendentes nem botões de desfazer, que não valem depois de recarregar). */
+function saveChat() {
+  const msgs = [...$("assistant-log").children].filter((m) => !m.querySelector("[data-preview], .assistant-typing")).slice(-60);
+  store(CHAT_KEY, { ctx, html: msgs.map((m) => m.outerHTML.replace(/<button[^>]*data-act="undo"[\s\S]*?<\/button>/g, "")) });
+}
+
+function restoreChat() {
+  const saved = load(CHAT_KEY, null);
+  if (!saved?.html?.length) return false;
+  $("assistant-log").innerHTML = saved.html.join("");
+  ctx = { prev: "", kind: "", tickers: [], ...saved.ctx };
+  requestAnimationFrame(() => ($("assistant-log").scrollTop = 1e9));
+  return true;
 }
 
 /** @param {{getData:()=>Object, runActions:(list:Array)=>Promise<{done:number, errors:string[], undo:Function}>, askAI:Function}} handlers */
@@ -241,7 +316,10 @@ export function bindAssistant(handlers) {
   api = { ...api, ...handlers };
   const input = $("assistant-input");
   if (!input) return;
-  greet();
+  if (!restoreChat()) greet();
+  let saving;
+  new MutationObserver(() => (clearTimeout(saving), (saving = setTimeout(saveChat, 300)))).observe($("assistant-log"), { childList: true, subtree: true });
+  addEventListener("pagehide", saveChat);
   renderAiPicker();
   $("assistant-new").addEventListener("click", () => (greet(), input.focus()));
   $("assistant-models").addEventListener("click", (e) => {
