@@ -193,4 +193,20 @@ test.describe("assistente com IA (simulada) em todo o app", () => {
     await page.keyboard.press("Enter");
     await expect(page.locator(".assistant-msg.is-bot").last()).toContainText("Conta de luz");
   });
+
+  test("sem IA, cria conta mensal, guarda na meta e paga a conta de luz", async ({ page }) => {
+    await openApp(page, { seed: { ...seed, [`users/${UID}/goals/g1`]: { name: "Viagem", targetAmount: 5000, currentAmount: 0, deadline: null } } });
+    await page.waitForTimeout(400);
+    await page.locator('.nav-item[data-view="assistant"]').click();
+    await page.fill("#assistant-input", "conta de internet de 120 todo dia 10\ncoloca 200 na meta Viagem\npaguei a conta de luz");
+    await page.keyboard.press("Enter");
+    await expect(page.locator(".assistant-item")).toHaveCount(3);
+    await shot(page, "assistant-offline-preview");
+    await page.locator('[data-act="confirm"]').click();
+    await expect(page.locator("#assistant-log")).toContainText("3 ações feitas");
+    const col = (name) => readCollection(page, `users/${UID}/${name}`);
+    expect((await col("bills")).find((b) => b.description === "Conta de internet")).toMatchObject({ amount: 120, recurring: true });
+    expect((await col("goals")).find((g) => g.name === "Viagem")).toMatchObject({ currentAmount: 200 });
+    expect((await col("bills")).find((b) => b.description === "Conta de luz")).toMatchObject({ paid: true });
+  });
 });

@@ -1809,3 +1809,4 @@ html.theme-light .assistant-model[aria-checked="true"] { background: rgb(var(--s
 html.theme-light .assistant-model em { background: #f4f4f5; color: #52525b; }
 html.theme-light .assistant-effort { background: linear-gradient(90deg, rgb(var(--spot-rgb)), #22d3ee var(--fill, 0%), #e4e4e7 var(--fill, 0%)); }
 html.theme-light .assistant-caps { color: #52525b; }
+.is-ai-off #assistant-models, .is-ai-off .assistant-effort, .is-ai-off .assistant-effort-ticks, .is-ai-off .assistant-effort-out { opacity: .4; filter: grayscale(1); pointer-events: none; }
