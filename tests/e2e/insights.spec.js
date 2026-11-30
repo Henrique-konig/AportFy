@@ -194,6 +194,22 @@ test.describe("assistente com IA (simulada) em todo o app", () => {
     await expect(page.locator(".assistant-msg.is-bot").last()).toContainText("Conta de luz");
   });
 
+  test("sem IA, responde a cotação de um FII com dados do mercado", async ({ page }) => {
+    await openApp(page, { seed });
+    await page.route("**/api/ativo?**", (r) => r.fulfill({ json: { ticker: "VGIA11", name: "Valora CRA", price: 8.31, closes: [["2026-11-27", 8.2], ["2026-11-28", 8.25]] } }));
+    await page.route("**/api/fundamentos", (r) => r.fulfill({ json: { fiis: [{ ticker: "VGIA11", dy: 0, pvp: 0.86, segmento: "Outros" }], acoes: [] } }));
+    await page.route("**/api/proventos?**", (r) => r.fulfill({ json: { dividends: [{ label: "RENDIMENTO", rate: 0.12, paymentDate: "2026-01-19" }] } }));
+    await page.locator('.nav-item[data-view="assistant"]').click();
+    await page.fill("#assistant-input", "você consegue me falar quanto está o preço da cota do VGIA11?");
+    await page.keyboard.press("Enter");
+    const last = page.locator(".assistant-msg.is-bot").last();
+    await expect(last).toContainText("VGIA11 — Valora CRA");
+    await expect(last).toContainText("8,31");
+    await expect(last).toContainText("P/VP 0,86");
+    await expect(last).not.toContainText("Você gastou");
+    await shot(page, "assistant-market");
+  });
+
   test("sem IA, cria conta mensal, guarda na meta e paga a conta de luz", async ({ page }) => {
     await openApp(page, { seed: { ...seed, [`users/${UID}/goals/g1`]: { name: "Viagem", targetAmount: 5000, currentAmount: 0, deadline: null } } });
     await page.waitForTimeout(400);

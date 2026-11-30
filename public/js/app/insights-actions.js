@@ -6,10 +6,21 @@
 
 import * as ui from "../ui.js";
 import { addTransactions, deleteTransaction } from "../db.js";
+import { fetchAssetHistory, fetchCryptoQuotes, fetchDividendCalendar, fetchFundamentals, fetchMarketOverview } from "../api.js";
 import { dedupeImport, parseStatementFile } from "../insights.js";
 import { activeSpaceId, session } from "./session.js";
 import { assistantContext, assistantData } from "./assistant-context.js";
 import { runAssistantActions } from "./assistant-actions.js";
+
+// Buscas de mercado do assistente (cotação, indicadores, proventos, cripto, taxas). Os indicadores são uma lista grande: guarda.
+let fundamentals = null;
+const MARKET = {
+  asset: async (ticker) => (await fetchAssetHistory(ticker)).data,
+  fundamentals: () => (fundamentals ||= fetchFundamentals().then((r) => r.data || ((fundamentals = null), null))),
+  dividends: (ticker, category) => fetchDividendCalendar(ticker, category),
+  crypto: (tickers) => fetchCryptoQuotes(tickers),
+  overview: async () => (await fetchMarketOverview()).data,
+};
 
 // No casal, quem lança a despesa é quem pagou (base do acerto de contas).
 const withPayer = (list) => (session.activeMode === "couple" ? list.map((t) => (t.type === "expense" ? { ...t, paidBy: session.activeUser.uid } : t)) : list);
@@ -63,6 +74,7 @@ export function bindInsightsActions() {
     askAI,
     getData: assistantData,
     runActions: runAssistantActions,
+    market: MARKET,
   });
   const input = document.getElementById("statement-import-file");
   input?.addEventListener("change", () => {

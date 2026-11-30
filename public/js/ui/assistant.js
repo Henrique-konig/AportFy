@@ -7,6 +7,7 @@
 import { AI_EFFORTS, AI_MODELS, DEFAULT_AI, aiEffort, aiModel } from "../ai-models.js";
 import { answerQuestion, answerTopic, isQuestion } from "../assistant.js";
 import { parseLocal } from "../assistant-commands.js";
+import { answerMarket, isMarketQuestion } from "../assistant-market.js";
 import { escapeHtml, formatCurrency } from "./core.js";
 import { localToday } from "./insights.js";
 import { imageToDataUrl } from "./look.js";
@@ -15,7 +16,9 @@ const $ = (id) => document.getElementById(id);
 const EXAMPLES = [
   "Fiz uma compra ontem no mercado de 50 reais, nela foi 20 em carne de gado e 30 em frango",
   "Hoje recebi meu salário de 1500 reais",
+  "Quanto está a cota do MXRF11?",
   "Quanto rendeu minha carteira?",
+  "Qual a Selic hoje?",
   "Quais contas vencem esta semana?",
   "Como estão minhas metas?",
   "Comprei 10 cotas de MXRF11 a 10,50 hoje",
@@ -26,7 +29,7 @@ const EXAMPLES = [
 ];
 const HELP = `Eu cuido do app inteiro: transações, contas, cartões, metas, orçamentos, recorrências e investimentos. Conte o que aconteceu ou pergunte. Antes de salvar eu mostro tudo para você conferir.<br><br>
 <b>Lançar e criar</b><br>• gastei 35,90 no uber hoje<br>• comprei um celular de 2400 em 12x no Nubank<br>• conta de internet de 120 todo dia 10 · paguei a conta de luz<br>• novo cartão Inter limite 3000 fecha dia 3 vence dia 10<br>• criar meta Viagem de 5000 até dezembro · coloca 200 na meta Viagem<br>• orçamento de 800 para alimentação<br>• recebo salário de 3000 todo dia 5<br>• comprei 5 PETR4 a 38 ontem · vendi 10 MXRF11 a 10,80<br>• recebi 35 de dividendos de MXRF11<br><br>
-<b>Perguntar</b><br>• quanto gastei com mercado esse mês? · qual meu saldo?<br>• como estão minhas metas? · quais contas vencem?<br>• qual meu score? · minhas assinaturas<br>• previsão do mês que vem · dicas para economizar`;
+<b>Perguntar</b><br>• quanto está a cota do MXRF11? · compare PETR4 e VALE3 · preço do bitcoin<br>• qual a Selic? · como está o mercado hoje? · taxas do Tesouro<br>• quanto gastei com mercado esse mês? · qual meu saldo?<br>• como estão minhas metas? · quais contas vencem?<br>• qual meu score? · minhas assinaturas<br>• previsão do mês que vem · dicas para economizar`;
 
 let api = { getData: () => ({ transactions: [] }), runActions: async () => ({ done: 0, errors: [], undo: async () => {} }), askAI: null };
 let aiAvailable = true;
@@ -127,6 +130,14 @@ async function handle(text, image = null) {
   bubble(`${image ? `<img src="${image}" alt="Foto enviada" class="assistant-photo" />` : ""}${text2html(text)}`, "user");
   const today = localToday();
   if (/^\s*(ajuda|help|como funciona|o que (voce|você) faz)\??\s*$/i.test(text)) return bubble(HELP);
+
+  // Mercado (cotação, indicadores, proventos, taxas): dados ao vivo, com ou sem IA.
+  if (api.market && !image && isMarketQuestion(text)) {
+    const typing = bubble(`<span class="assistant-typing" aria-label="Consultando"><i></i><i></i><i></i></span><span class="assistant-thinking">consultando o mercado</span>`);
+    const answer = await answerMarket(text, { today, data: api.getData(), fmt: formatCurrency, fetchers: api.market }).catch(() => null);
+    typing.remove();
+    if (answer) return bubble(text2html(answer));
+  }
 
   // IA (Claude), quando configurada: enxerga e mexe no app inteiro. Sem ela (ou se falhar), segue o modo local.
   if (api.askAI && aiAvailable) {
