@@ -1678,7 +1678,14 @@
                 </div>
                 <div>
                   <p class="look-label">Papel de parede</p>
-                  <div id="look-walls" class="look-walls" role="group" aria-label="Papel de parede"></div>
+                  <div class="look-current">
+                    <button type="button" id="look-wall-preview" class="look-current-preview" data-wall-open aria-label="Escolher papel de parede"><span id="look-wall-name"></span></button>
+                    <div class="look-current-actions">
+                      <button type="button" class="look-btn is-primary" data-wall-open><i class="ph-bold ph-images-square" aria-hidden="true"></i> Escolher fundo</button>
+                      <button type="button" class="look-btn" data-look-wall="custom"><i class="ph-bold ph-upload-simple" aria-hidden="true"></i> Enviar imagem</button>
+                      <button type="button" class="look-btn" data-look-wall="none"><i class="ph-bold ph-prohibit" aria-hidden="true"></i> Sem fundo</button>
+                    </div>
+                  </div>
                   <input type="file" id="look-wall-file" accept="image/*" class="hidden" />
                 </div>
                 <div id="look-glass" class="hidden grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -1806,6 +1813,22 @@
         </main>
       </div>
     </div>
+    <!-- ============ GALERIA DE PAPÉIS DE PAREDE ============ -->
+    <div id="wall-modal" class="wall-modal hidden" role="dialog" aria-modal="true" aria-labelledby="wall-modal-title">
+      <div class="wall-backdrop" data-wall-close></div>
+      <div class="wall-sheet">
+        <div class="flex items-center gap-3 px-6 pt-6 pb-4">
+          <div class="min-w-0">
+            <h3 id="wall-modal-title" class="font-bold text-lg">Papéis de parede</h3>
+            <p id="wall-modal-sub" class="text-xs text-slate-500">Clique para aplicar. O fundo muda na hora, atrás desta janela.</p>
+          </div>
+          <button type="button" class="ml-auto text-slate-500 hover:text-white transition-colors" data-wall-close aria-label="Fechar"><i class="ph-bold ph-x text-xl"></i></button>
+        </div>
+        <div id="wall-cats" class="wall-cats" role="group" aria-label="Categorias"></div>
+        <div id="wall-grid" class="wall-grid custom-scroll"></div>
+      </div>
+    </div>
+
     <!-- ============ ASSISTENTE ============ -->
     <button type="button" id="assistant-fab" class="assistant-fab" aria-label="Abrir o assistente" aria-expanded="false" aria-controls="assistant-panel">
       <i class="ph-fill ph-sparkle"></i>
