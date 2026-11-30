@@ -117,10 +117,10 @@ O AportFy reúne em um só painel o dia a dia financeiro (receitas, despesas, me
 - **Calendário financeiro:** transações, contas a pagar, faturas, recorrências previstas e proventos em cada dia do mês.
 - **Score financeiro** mensal (0 a 100) com a evolução de 12 meses e **conquistas** (sequência de meses no azul, poupar 20%, 30 dias sem delivery…).
 
-**Assistente** (botão ✦ no canto)
+**Assistente** (botão ✦ no canto) — ligado ao app inteiro
 - Escreva em português e ele lança: *"fiz uma compra ontem no mercado de 50 reais, nela foi 20 em carne de gado e 30 em frango"* vira dois lançamentos; *"hoje recebi meu salário de 1500"* vira receita. Mostra a prévia editável antes de salvar e permite desfazer.
 - Responde perguntas: *"quanto gastei com mercado este mês?"*, *"qual meu saldo?"*, *"maiores gastos da semana"*. Sem configuração, tudo roda no aparelho.
-- **Com IA (opcional):** com a variável `ANTHROPIC_API_KEY` na Vercel, o assistente passa a usar o Claude: entende qualquer frase, lê **foto de nota fiscal** (botão da câmera), responde análises e dá dicas. Só para quem está logado, com limite diário por usuário (`ASSISTANT_DAILY_LIMIT`, padrão 60). Envia ao Claude a mensagem e as últimas 300 transações. Sem a chave (ou se a IA falhar), volta para o modo do aparelho.
+- **Com IA (opcional):** com a variável `ANTHROPIC_API_KEY` na Vercel, o assistente usa o Claude e enxerga **todo o app** (transações, carteira, proventos, metas, orçamentos, contas, cartões e faturas, recorrências, patrimônio, acerto do casal e score). Responde análises e dicas e **faz** o que você pedir: lançar receitas e despesas, criar e pagar contas (únicas, mensais ou parceladas), criar cartão, compra parcelada no cartão, criar meta e guardar dinheiro nela, orçamento, recorrência, compra e venda de ativos e proventos. Lê **foto de nota fiscal** (botão da câmera). Tudo passa por uma prévia antes de salvar e tem *Desfazer*. Só para quem está logado, com limite diário por usuário (`ASSISTANT_DAILY_LIMIT`, padrão 60). Envia ao Claude a mensagem e esse resumo dos dados. Sem a chave (ou se a IA falhar), volta para o modo do aparelho, que lança transações e responde sobre gastos, carteira, metas, contas, faturas, orçamento e proventos.
 
 **Saúde da Carteira**
 - Nota de 0 a 100 com quatro componentes: alinhamento às metas por categoria, concentração por ativo, diversificação (número efetivo de ativos) e dependência de poucos pagadores de proventos.

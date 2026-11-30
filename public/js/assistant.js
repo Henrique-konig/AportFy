@@ -175,9 +175,53 @@ function periodOf(s, today) {
   return { from: `${month}-01`, to: `${month}-31`, label: "neste mês" };
 }
 
-/** Resposta em texto (pode ter várias linhas) para perguntas sobre os dados. */
-export function answerQuestion(text, transactions, today, fmt = (v) => `R$ ${v.toFixed(2).replace(".", ",")}`) {
+/** Perguntas sobre o resto do app (carteira, metas, faturas, contas, orçamento, proventos). null = não é sobre isso. */
+function answerAbout(s, data, today, fmt) {
+  const list = (rows, empty) => (rows.length ? rows.join("\n") : empty);
+  const pct = (v) => `${(v * 100).toFixed(1).replace(".", ",")}%`;
+  const br = (d) => d.split("-").reverse().join("/");
+  if (/\b(carteira|investiment|investi|acoes|fiis?|patrimonio)/.test(s) && data.investments) {
+    const inv = data.investments;
+    if (!inv.length) return "Você ainda não tem investimentos cadastrados.";
+    const value = (i) => num(i.quantity) * (num(i.currentPrice) || num(i.avgPrice));
+    const cost = cents(inv.reduce((a, i) => a + num(i.quantity) * num(i.avgPrice), 0));
+    const total = cents(inv.reduce((a, i) => a + value(i), 0));
+    const top = [...inv].sort((a, b) => value(b) - value(a)).slice(0, 3).map((i) => `${i.ticker}: ${fmt(value(i))}`);
+    return `Carteira: ${fmt(total)} (investido ${fmt(cost)}, resultado ${fmt(cents(total - cost))}, ${cost ? pct((total - cost) / cost) : "0%"}).\nMaiores posições: ${top.join(", ")}.`;
+  }
+  if (/\bmetas?\b/.test(s) && data.goals) {
+    return list(data.goals.map((g) => `• ${g.name}: ${fmt(num(g.currentAmount))} de ${fmt(num(g.targetAmount))} (${num(g.targetAmount) ? pct(num(g.currentAmount) / num(g.targetAmount)) : "—"})${g.deadline ? ` até ${br(g.deadline)}` : ""}`), "Você ainda não tem metas.");
+  }
+  if (/\b(fatura|faturas|cartao|cartoes)\b/.test(s) && data.invoices) {
+    return list(data.invoices.map((i) => `• ${i.cardName}: ${fmt(i.total)}, vence ${br(i.dueDate)}`), "Nenhuma fatura em aberto.");
+  }
+  if (/\b(boletos?|vencer|vence|vencem|vencidas?|a pagar|quais contas|minhas contas|contas do mes)\b/.test(s) && data.bills) {
+    const soon = data.bills.filter((b) => !b.paid).sort((a, b) => a.dueDate.localeCompare(b.dueDate)).slice(0, 8);
+    return list(soon.map((b) => `• ${br(b.dueDate)}: ${b.description}, ${fmt(num(b.amount))}${b.dueDate < today ? " (vencida)" : ""}`), "Nenhuma conta a pagar.");
+  }
+  if (/\b(orcamento|orcamentos|limite)/.test(s) && data.budgets) {
+    const month = today.slice(0, 7);
+    const spent = (c) => cents((data.transactions || []).filter((t) => t.type === "expense" && t.category === c && String(t.date).startsWith(month)).reduce((a, t) => a + num(t.amount), 0));
+    return list(data.budgets.map((b) => `• ${b.category}: ${fmt(spent(b.category))} de ${fmt(num(b.monthlyLimit))}${spent(b.category) > num(b.monthlyLimit) ? " (estourou)" : ""}`), "Você ainda não tem orçamentos.");
+  }
+  if (/\b(proventos?|dividendos?|jcp)\b/.test(s) && data.dividends) {
+    const p = periodOf(s, today);
+    const got = data.dividends.filter((d) => d.date >= p.from && d.date <= p.to);
+    return `Você recebeu ${fmt(cents(got.reduce((a, d) => a + num(d.amount), 0)))} em proventos ${p.label} (${got.length} pagamentos).`;
+  }
+  return null;
+}
+
+/**
+ * Resposta em texto (pode ter várias linhas) para perguntas sobre os dados.
+ * `data` = { transactions, investments, goals, bills, budgets, dividends, invoices } (ou só a lista de transações).
+ */
+export function answerQuestion(text, data, today, fmt = (v) => `R$ ${v.toFixed(2).replace(".", ",")}`) {
   const s = fold(text);
+  if (Array.isArray(data)) data = { transactions: data };
+  const other = answerAbout(s, data, today, fmt);
+  if (other) return other;
+  const transactions = data.transactions || [];
   const p = periodOf(s, today);
   const topic = s.match(/\b(?:com|em|no|na|de)\s+(?!hoje|ontem|semana|mes|ano|esse|este|nesse|neste)([a-z0-9 ]{3,30}?)(?=\s+(?:esse|este|nesse|neste|hoje|ontem|na|no|mes|semana|ano)\b|\?|$)/)?.[1]?.trim();
   const list = transactions.filter((t) => t.date >= p.from && t.date <= p.to && (!topic || norm(t.category).startsWith(topic) || norm(t.description).includes(topic)));

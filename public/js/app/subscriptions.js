@@ -194,6 +194,7 @@ export function subscribeToActiveCollection() {
       ui.showToast("Erro ao carregar as metas da carteira.", "error");
       return;
     }
+    session.latestPortfolioSettings = settings || {};
     ui.setPortfolioSettings(settings);
     ui.setNetWorthAccounts(settings?.accounts, settings?.networthHistory);
   });
