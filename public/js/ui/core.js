@@ -382,6 +382,9 @@ export const AUTO_QUOTE_CATEGORIES = [...B3_CATEGORIES, "Criptomoedas"];
 export const VIEW_META = {
   dashboard: { title: "Dashboard", subtitle: "Visão geral das suas finanças" },
   transactions: { title: "Transações", subtitle: "Histórico completo de receitas e despesas" },
+  statement: { title: "Extrato", subtitle: "Movimentação dia a dia com saldo acumulado" },
+  calendar: { title: "Calendário", subtitle: "Contas, faturas, salário e proventos em cada dia" },
+  achievements: { title: "Conquistas", subtitle: "Seu score financeiro e as medalhas que você já ganhou" },
   goals: { title: "Metas", subtitle: "Acompanhe o progresso dos seus objetivos financeiros" },
   budget: { title: "Orçamento", subtitle: "Acompanhe seus limites de gasto por categoria" },
   bills: { title: "Contas e Cartões", subtitle: "Contas a pagar, cartões de crédito e faturas" },

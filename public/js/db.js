@@ -78,6 +78,22 @@ export async function addTransaction(mode, id, transaction) {
   });
 }
 
+/** Várias transações de uma vez (assistente e importação de extrato), em lotes de 400. */
+export async function addTransactions(mode, id, list) {
+  const colRef = getTransactionsCollection(mode, id);
+  const ids = [];
+  for (let i = 0; i < list.length; i += 400) {
+    const batch = writeBatch(db);
+    list.slice(i, i + 400).forEach((t) => {
+      const ref = doc(colRef);
+      ids.push(ref.id);
+      batch.set(ref, { ...t, createdAt: serverTimestamp() });
+    });
+    await batch.commit();
+  }
+  return ids;
+}
+
 /**
  * Atualiza uma transação existente.
  * @param {"personal"|"couple"} mode

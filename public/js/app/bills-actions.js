@@ -35,10 +35,10 @@ export function subscribeExtras(id) {
   session.latestBills = session.latestCards = session.latestPurchases = session.latestCardInvoices = [];
   ui.renderBillsData({ bills: [], cards: [], purchases: [], invoices: [] });
   extraUnsubscribes = [
-    watch("bills", (docs) => ui.renderBillsData({ bills: (session.latestBills = docs) })),
-    watch("cards", (docs) => ui.renderBillsData({ cards: (session.latestCards = docs) })),
-    watch("cardPurchases", (docs) => ui.renderBillsData({ purchases: (session.latestPurchases = docs) })),
-    watch("cardInvoices", (docs) => ui.renderBillsData({ invoices: (session.latestCardInvoices = docs) })),
+    watch("bills", (docs) => (ui.renderBillsData({ bills: (session.latestBills = docs) }), ui.renderInsights({ bills: docs }))),
+    watch("cards", (docs) => (ui.renderBillsData({ cards: (session.latestCards = docs) }), ui.renderInsights({ cards: docs }))),
+    watch("cardPurchases", (docs) => (ui.renderBillsData({ purchases: (session.latestPurchases = docs) }), ui.renderInsights({ purchases: docs }))),
+    watch("cardInvoices", (docs) => (ui.renderBillsData({ invoices: (session.latestCardInvoices = docs) }), ui.renderInsights({ cardInvoices: docs }))),
     listenToSettingsDoc(mode, id, "reserve", (reserve) => ui.setPlanningData({ reserve })),
     subscribeWatchlist(),
   ];

@@ -8,6 +8,7 @@ import { buildMonthlySeries, transactionsToCsv } from "../calc.js";
 import { buildCashflowDatasets } from "./charts.js";
 import { CATEGORY_COLORS, el, escapeHtml, formatCurrency, formatDate, showToast, state, todayISO } from "./core.js";
 import { formatMonthLabel } from "./dividends.js";
+import { renderReportsExtras } from "./insights.js";
 
 /* ---------------------------------------------------------------
    Relatórios (view: Relatórios)
@@ -118,6 +119,8 @@ export function renderReports(transactions) {
         })
         .join("")
     : `<p class="text-slate-600 text-sm text-center py-6">Sem despesas registradas.</p>`;
+
+  renderReportsExtras(transactions);
 }
 
 

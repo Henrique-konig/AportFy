@@ -1,0 +1,200 @@
+// =========================================================
+// AportFy — assistant.js
+// Assistente em português, sem IA externa (nada sai do aparelho):
+//  - parseEntries: "fiz uma compra ontem no mercado de 50 reais, nela foi 20 em carne e 30 em frango" → transações
+//  - answerQuestion: "quanto gastei com mercado esse mês?" → resposta com os números do app
+// =========================================================
+
+import { shiftMonth } from "./calc.js";
+import { guessCategory, norm } from "./insights.js";
+
+const num = (v) => Number(v) || 0;
+const cents = (v) => Math.round(v * 100) / 100;
+/** Minúsculo e sem acento, com o MESMO tamanho do texto original (os índices batem com o original). */
+const fold = (s) => Array.from({ length: s.length }, (_, i) => (s[i].normalize("NFD")[0] || s[i]).toLowerCase()[0] || s[i]).join("");
+const isoOf = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+const addDays = (iso, n) => {
+  const d = new Date(`${iso}T12:00:00`);
+  d.setDate(d.getDate() + n);
+  return isoOf(d);
+};
+const capitalize = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+
+/* ---------------- Datas ---------------- */
+const WEEKDAYS = ["domingo", "segunda", "terca", "quarta", "quinta", "sexta", "sabado"];
+const DATE_RULES = [
+  [/\banteontem\b/, (_, today) => addDays(today, -2)],
+  [/\bontem\b/, (_, today) => addDays(today, -1)],
+  [/\bhoje\b/, (_, today) => today],
+  [
+    /\b(?:(?:no|em) )?(?:dia )?(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?\b/,
+    (m, today) => `${m[3] ? (m[3].length === 2 ? `20${m[3]}` : m[3]) : today.slice(0, 4)}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}`,
+  ],
+  [
+    /\b(?:no |em )?dia (\d{1,2})\b/,
+    (m, today) => {
+      const day = `${today.slice(0, 8)}${m[1].padStart(2, "0")}`;
+      return day > today ? `${shiftMonth(today.slice(0, 7), -1)}-${m[1].padStart(2, "0")}` : day;
+    },
+  ],
+  [
+    /\b(?:na |no |nessa |nesta |essa |esta |ultima |ultimo )?(domingo|segunda|terca|quarta|quinta|sexta|sabado)(?:[- ]feira)?(?: passad[ao])?\b/,
+    (m, today) => {
+      const back = (new Date(`${today}T12:00:00`).getDay() - WEEKDAYS.indexOf(m[1]) + 7) % 7;
+      return addDays(today, -back);
+    },
+  ],
+];
+
+function findDate(s, today) {
+  for (const [re, fn] of DATE_RULES) {
+    const m = s.match(re);
+    if (m) {
+      const date = fn(m, today);
+      if (/^\d{4}-\d{2}-\d{2}$/.test(date) && !Number.isNaN(new Date(`${date}T12:00:00`).getTime())) return { date, start: m.index, end: m.index + m[0].length };
+    }
+  }
+  return { date: today, start: -1, end: -1 };
+}
+
+/* ---------------- Valores ---------------- */
+const MONEY = /(r\$\s*)?(\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?|\d+(?:[.,]\d{1,2})?)(\s*mil\b)?(\s*(?:reais|real|conto|contos|pila|pilas|centavos|r\$))?/g;
+const MONEY_BEFORE = /\b(de|por|custou|custaram|paguei|gastei|foi|foram|deu|valor|total|recebi|ganhei|caiu|entrou|uns|umas|mais|r\$)\s*$/;
+const SEPARATOR = /^\s*($|[,;.!?\n]|e\b|mais\b|em\b|com\b|de\b|do\b|da\b|no\b|na\b|pra\b|para\b|pro\b|num\b|numa\b|pelo\b|pela\b)/;
+
+function toValue(m) {
+  let v = m[2];
+  if (/^\d{1,3}(\.\d{3})+/.test(v)) v = v.replace(/\./g, "");
+  v = Number(v.replace(",", "."));
+  if (m[3]) v *= 1000;
+  if (/centavos/.test(m[4] || "")) v /= 100;
+  return cents(v);
+}
+
+function findAmounts(s) {
+  return [...s.matchAll(MONEY)]
+    .filter((m) => {
+      const before = s.slice(0, m.index);
+      const after = s.slice(m.index + m[0].length);
+      if (/\bdia\s*$/.test(before) || /^\s*(x\b|%|vez|parcela)/.test(after) || /[\d/]$/.test(before)) return false;
+      return !!(m[1] || m[3] || m[4] || /[.,]/.test(m[2]) || MONEY_BEFORE.test(before) || SEPARATOR.test(after));
+    })
+    .map((m) => ({ value: toValue(m), start: m.index, end: m.index + m[0].length }))
+    .filter((a) => a.value > 0);
+}
+
+/* ---------------- Rótulos (o que foi comprado / recebido) ---------------- */
+const FILLER = new Set(
+  "fiz uma um umas uns compra compras comprei gastei gasto paguei pagamento pago recebi ganhei caiu entrou eu meu minha meus minhas o a os as de do da dos das no na nos nas em com foi foram nela nele sendo que por custou deu total valor mais e pra pro para la ai tambem so reais real r$ ja tive teve hoje ontem anteontem dessa desse nesse nessa quais qual dentre entre eles elas incluindo me mim agora ainda acabei acabou fui vez outra outro".split(" ")
+);
+const LEADING_PREP = /^\s*(em|com|de|do|da|dos|das|no|na|nos|nas|pra|pro|para|num|numa|pelo|pela)\b/;
+
+/** Tira palavras de enchimento do começo e do fim. Devolve os índices do que sobrou dentro de [from, to). */
+function trimFiller(s, from, to) {
+  const words = [...s.slice(from, to).matchAll(/[a-z0-9$]+(?:[-'][a-z0-9]+)*/g)].map((w) => ({ w: w[0], start: from + w.index, end: from + w.index + w[0].length }));
+  while (words.length && FILLER.has(words[0].w)) words.shift();
+  while (words.length && FILLER.has(words.at(-1).w)) words.pop();
+  return words.length ? { start: words[0].start, end: words.at(-1).end } : null;
+}
+
+function boundaryAfter(s, from, nextStart) {
+  const rest = s.slice(from, nextStart);
+  const m = rest.match(/[,;.!?\n]|\s(e|mais)\s/);
+  return from + (m ? m.index : rest.length);
+}
+
+const INCOME = /\b(recebi|ganhei|caiu|entrou|recebimento|salario|freela|vendi|reembolso|rendeu|rendimento|me pagou|me pagaram|me transferiu|me mandou|me mandaram|pix recebido|dividendo)/;
+const EXPENSE = /\b(paguei|gastei|comprei|compra|gasto|conta de|pagar|boleto|fatura)/;
+const SPLIT_HINT = /\b(nela|nele|sendo|dos quais|das quais|incluindo|entre eles|dentre|dessa compra|desse valor|desse total)\b/;
+
+function parseSentence(orig, today) {
+  const s0 = fold(orig);
+  const when = findDate(s0, today);
+  const s = when.start >= 0 ? s0.slice(0, when.start) + " ".repeat(when.end - when.start) + s0.slice(when.end) : s0;
+  const amounts = findAmounts(s);
+  if (!amounts.length) return [];
+  const type = INCOME.test(s) && !EXPENSE.test(s) ? "income" : "expense";
+
+  let cursor = 0;
+  const labeled = amounts.map((a, i) => {
+    const next = amounts[i + 1]?.start ?? s.length;
+    const end = boundaryAfter(s, a.end, next);
+    const afterRaw = s.slice(a.end, end);
+    const after = trimFiller(s, a.end, end);
+    const before = trimFiller(s, Math.max(cursor, s.lastIndexOf(",", a.start) + 1, s.lastIndexOf(";", a.start) + 1), a.start);
+    const useAfter = after && (LEADING_PREP.test(afterRaw) || !before);
+    const pick = useAfter ? after : before || after;
+    cursor = useAfter ? end : a.end;
+    return { ...a, label: pick ? orig.slice(pick.start, pick.end).trim() : "" };
+  });
+
+  const [first, ...rest] = labeled;
+  const restSum = cents(rest.reduce((sum, a) => sum + a.value, 0));
+  const isTotal = rest.length && (Math.abs(first.value - restSum) < 0.01 || (first.value > restSum && SPLIT_HINT.test(s)));
+  const merchant = isTotal ? first.label : "";
+  const items = isTotal ? rest : labeled;
+  if (isTotal && first.value - restSum >= 0.01) items.push({ value: cents(first.value - restSum), label: `${merchant || "Compra"} (outros itens)` });
+
+  return items.map((a) => {
+    const label = a.label || merchant;
+    let category = guessCategory(label, type);
+    if (category === "Outros") category = guessCategory(merchant, type);
+    if (category === "Outros") category = guessCategory(orig, type);
+    const sameAsCategory = norm(label) === norm(category);
+    const base = !label || sameAsCategory ? category === "Outros" ? (type === "income" ? "Receita" : "Despesa") : category : capitalize(label);
+    const description = merchant && a.label && a.label !== merchant && !a.label.startsWith(merchant) ? `${base} (${capitalize(merchant)})` : base;
+    return { description: description.slice(0, 200), amount: a.value, type, category, date: when.date };
+  });
+}
+
+/** Texto livre → transações (uma frase pode virar várias). */
+export function parseEntries(text, today) {
+  return String(text)
+    .split(/\n+|(?<=[.!?])\s+(?=[A-ZÀ-Úa-zà-ú])/)
+    .flatMap((sentence) => parseSentence(sentence, today));
+}
+
+/* ---------------- Perguntas ---------------- */
+export const isQuestion = (text) => /\?\s*$/.test(text) || /^\s*(quanto|quantos|qual|quais|como|mostra|me mostra|resumo|saldo)\b/.test(fold(text));
+
+function periodOf(s, today) {
+  const month = today.slice(0, 7);
+  if (/\bhoje\b/.test(s)) return { from: today, to: today, label: "hoje" };
+  if (/\bontem\b/.test(s)) return { from: addDays(today, -1), to: addDays(today, -1), label: "ontem" };
+  if (/\bsemana\b/.test(s)) {
+    const back = (new Date(`${today}T12:00:00`).getDay() + 6) % 7;
+    return /passada/.test(s)
+      ? { from: addDays(today, -back - 7), to: addDays(today, -back - 1), label: "na semana passada" }
+      : { from: addDays(today, -back), to: today, label: "nesta semana" };
+  }
+  if (/\bmes passado\b/.test(s)) {
+    const m = shiftMonth(month, -1);
+    return { from: `${m}-01`, to: `${m}-31`, label: "no mês passado" };
+  }
+  if (/\bano\b/.test(s)) return { from: `${today.slice(0, 4)}-01-01`, to: today, label: "neste ano" };
+  return { from: `${month}-01`, to: `${month}-31`, label: "neste mês" };
+}
+
+/** Resposta em texto (pode ter várias linhas) para perguntas sobre os dados. */
+export function answerQuestion(text, transactions, today, fmt = (v) => `R$ ${v.toFixed(2).replace(".", ",")}`) {
+  const s = fold(text);
+  const p = periodOf(s, today);
+  const topic = s.match(/\b(?:com|em|no|na|de)\s+(?!hoje|ontem|semana|mes|ano|esse|este|nesse|neste)([a-z0-9 ]{3,30}?)(?=\s+(?:esse|este|nesse|neste|hoje|ontem|na|no|mes|semana|ano)\b|\?|$)/)?.[1]?.trim();
+  const list = transactions.filter((t) => t.date >= p.from && t.date <= p.to && (!topic || norm(t.category).startsWith(topic) || norm(t.description).includes(topic)));
+  const sum = (type) => cents(list.filter((t) => t.type === type).reduce((acc, t) => acc + num(t.amount), 0));
+  const about = topic ? ` com "${topic}"` : "";
+
+  if (/\bmaior(es)? (gasto|despesa)/.test(s)) {
+    const top = list.filter((t) => t.type === "expense").sort((a, b) => num(b.amount) - num(a.amount)).slice(0, 3);
+    return top.length ? `Maiores gastos ${p.label}:\n${top.map((t, i) => `${i + 1}. ${t.description} — ${fmt(num(t.amount))}`).join("\n")}` : `Nenhum gasto ${p.label}.`;
+  }
+  if (/\b(saldo|sobrou|sobra|balanco|resumo)\b/.test(s)) {
+    const inc = sum("income"), exp = sum("expense");
+    return `${capitalize(p.label)}: entrou ${fmt(inc)}, saiu ${fmt(exp)}. ${inc - exp >= 0 ? "Sobrou" : "Faltou"} ${fmt(Math.abs(cents(inc - exp)))}.`;
+  }
+  if (/\b(recebi|ganhei|entrou|receita|recebido)/.test(s)) return `Você recebeu ${fmt(sum("income"))}${about} ${p.label}.`;
+  const exp = list.filter((t) => t.type === "expense");
+  const byCat = Object.entries(exp.reduce((acc, t) => ((acc[t.category] = cents((acc[t.category] || 0) + num(t.amount))), acc), {})).sort((a, b) => b[1] - a[1]);
+  const detail = !topic && byCat.length ? `\nMais em: ${byCat.slice(0, 3).map(([c, v]) => `${c} (${fmt(v)})`).join(", ")}.` : "";
+  return `Você gastou ${fmt(sum("expense"))}${about} ${p.label} (${exp.length} ${exp.length === 1 ? "lançamento" : "lançamentos"}).${detail}`;
+}
