@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { accentVars, inkFor, paletteVars } from "../public/js/palette.js";
+import { WALL_CATEGORIES, WALLPAPERS, wallpaperById } from "../public/js/wallpapers.js";
 
 describe("cores do tema", () => {
   it("o verde neon padrão mantém a escala original", () => {
@@ -21,5 +22,19 @@ describe("cores do tema", () => {
 
   it("cor inválida não quebra nada", () => {
     expect(accentVars("accent", "xyz")).toEqual({});
+  });
+});
+
+describe("papéis de parede", () => {
+  it("mais de 50, ids únicos e todos numa categoria", () => {
+    expect(WALLPAPERS.length).toBeGreaterThanOrEqual(50);
+    expect(new Set(WALLPAPERS.map((x) => x.id)).size).toBe(WALLPAPERS.length);
+    const cats = new Set(WALL_CATEGORIES.map((c) => c.id));
+    WALLPAPERS.forEach((x) => {
+      expect(cats.has(x.cat)).toBe(true);
+      if (x.id !== "cor") expect(x.css).toMatch(/gradient|#/);
+    });
+    // Os ids antigos continuam valendo para quem já tinha escolhido um fundo.
+    ["aurora", "galaxia", "sunset", "oceano", "floresta", "grafite", "cor"].forEach((id) => expect(wallpaperById(id)).not.toBeNull());
   });
 });

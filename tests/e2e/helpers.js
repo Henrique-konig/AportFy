@@ -7,6 +7,7 @@ const fakes = join(dirname(fileURLToPath(import.meta.url)), "fakes");
 const read = (name) => readFileSync(join(fakes, name), "utf8");
 
 const FIREBASE = "https://www.gstatic.com/firebasejs/10.13.0/";
+const cdnCache = new Map(); // url → resposta (vale para todos os testes deste processo)
 
 export const UID = "e2e-user";
 export const pad = (n) => String(n).padStart(2, "0");
@@ -44,6 +45,23 @@ export async function openApp(page, { user = {}, seed = {}, routes } = {}) {
     const url = route.request().url();
     if (url.includes("/api/erros")) return route.fulfill({ status: 204 });
     return route.fulfill({ status: 404, contentType: "application/json", body: "{}" });
+  });
+
+  // CDNs (Chart.js, ícones, fontes): baixa uma vez por execução e reaproveita. Sem isso, uma CDN lenta
+  // segura o carregamento da página (o Chart.js é "defer") e um teste qualquer estoura o tempo.
+  await page.route(/^https:\/\/(cdn\.jsdelivr\.net|unpkg\.com|fonts\.googleapis\.com|fonts\.gstatic\.com)\//, async (route) => {
+    const url = route.request().url();
+    let hit = cdnCache.get(url);
+    if (!hit) {
+      try {
+        const res = await route.fetch({ timeout: 15000 });
+        hit = { status: res.status(), headers: res.headers(), body: await res.body() };
+        if (res.ok()) cdnCache.set(url, hit);
+      } catch {
+        return route.abort();
+      }
+    }
+    return route.fulfill(hit);
   });
 
   // Rotas do teste (registradas por último, então valem sobre as gerais acima).

@@ -6,22 +6,15 @@
 // =========================================================
 
 import { ACCENTS, accentVars, hexOfChoice, hexToRgb, inkFor } from "../palette.js";
+import { WALL_CATEGORIES, WALLPAPERS, wallpaperById } from "../wallpapers.js";
 import { showToast } from "./core.js";
 
 const KEY = "aportfy_look";
 const IMG_KEY = "aportfy_wallpaper";
 export const DEFAULT_LOOK = { accent: "neon", couple: "rosa", wallpaper: "none", alpha: 0.55, blur: 14, dim: 0.3 };
-const WALLS = [
-  { id: "none", name: "Nenhum" },
-  { id: "aurora", name: "Aurora" },
-  { id: "galaxia", name: "Galáxia" },
-  { id: "sunset", name: "Pôr do sol" },
-  { id: "oceano", name: "Oceano" },
-  { id: "floresta", name: "Floresta" },
-  { id: "grafite", name: "Grafite" },
-  { id: "cor", name: "Sua cor" },
-  { id: "custom", name: "Sua imagem" },
-];
+// Miniatura de "Brilho" e de "Sua imagem" (os outros usam o próprio css do catálogo).
+const TILE_BG = { cor: "var(--w-cor)", custom: "var(--w-custom)" };
+const wallName = (id) => (id === "none" ? "Sem fundo" : id === "custom" ? "Sua imagem" : wallpaperById(id)?.name || "");
 
 const $ = (id) => document.getElementById(id);
 const store = {
@@ -57,6 +50,7 @@ export const lookVars = (look) => ({
   "--glass-alpha": String(look.alpha),
   "--glass-blur": `${look.blur}px`,
   "--wall-dim": String(look.dim),
+  "--wall": wallpaperById(look.wallpaper)?.css || "none",
 });
 
 let look = loadLook();
@@ -129,17 +123,60 @@ function swatches(containerId, nameId, key) {
   $(nameId).textContent = custom ? choice.toUpperCase() : ACCENTS.find((a) => a.id === choice)?.name || "";
 }
 
+/* ---------------- Galeria (pop-up) ---------------- */
+let wallCat = "all";
+let lastFocus = null;
+
+function renderGallery() {
+  $("wall-modal-sub").textContent = `${WALLPAPERS.length} fundos. Clique para aplicar: o fundo muda na hora, atrás desta janela.`;
+  $("wall-cats").innerHTML = [{ id: "all", name: "Todos" }, ...WALL_CATEGORIES]
+    .map((c) => `<button type="button" class="wall-cat" data-wall-cat="${c.id}" aria-pressed="${c.id === wallCat}">${c.name}</button>`)
+    .join("");
+  const hasImg = !!store.get(IMG_KEY);
+  const tile = (x, i) =>
+    `<button type="button" class="wall-tile" data-look-wall="${x.id}" data-i="${i}" style="animation-delay:${Math.min(i, 24) * 18}ms"><span>${x.name}</span></button>`;
+  const special = `<button type="button" class="wall-tile is-upload" data-look-wall="custom"><i class="ph-bold ${hasImg ? "ph-pencil-simple" : "ph-upload-simple"}"></i><span>${hasImg ? "Trocar sua imagem" : "Enviar imagem"}</span></button>
+    <button type="button" class="wall-tile is-none" data-look-wall="none"><i class="ph-bold ph-prohibit"></i><span>Sem fundo</span></button>`;
+  const cats = wallCat === "all" ? WALL_CATEGORIES : WALL_CATEGORIES.filter((c) => c.id === wallCat);
+  let i = 0;
+  $("wall-grid").innerHTML =
+    (wallCat === "all" ? special : "") +
+    cats.map((c) => `<p class="wall-group">${c.name}</p>` + WALLPAPERS.filter((x) => x.cat === c.id).map((x) => tile(x, i++)).join("")).join("");
+  // O fundo vai pelo style (e não no HTML) porque alguns têm aspas dentro (textura de ruído em SVG).
+  $("wall-grid").querySelectorAll(".wall-tile:not(.is-none):not(.is-upload)").forEach((el) => {
+    const id = el.dataset.lookWall;
+    el.style.background = TILE_BG[id] || wallpaperById(id)?.css || "";
+  });
+  markTiles();
+}
+
+function markTiles() {
+  $("wall-grid").querySelectorAll("[data-look-wall]").forEach((el) => el.setAttribute("aria-pressed", String(el.dataset.lookWall === look.wallpaper)));
+}
+
+function openGallery() {
+  lastFocus = document.activeElement;
+  $("wall-modal").classList.remove("hidden");
+  renderGallery();
+  $("wall-grid").querySelector('[aria-pressed="true"]')?.scrollIntoView({ block: "center" });
+  $("wall-modal").querySelector("[data-wall-close].ml-auto, .wall-sheet [data-wall-close]")?.focus();
+}
+
+function closeGallery() {
+  $("wall-modal").classList.add("hidden");
+  lastFocus?.focus?.();
+}
+
 function render() {
-  if (!$("look-walls")) return;
+  if (!$("look-wall-preview")) return;
   swatches("look-accent", "look-accent-name", "accent");
   swatches("look-couple", "look-couple-name", "couple");
-  const hasImg = !!store.get(IMG_KEY);
-  $("look-walls").innerHTML = WALLS.map((w) => {
-    const bg = w.id === "none" ? "" : w.id === "custom" ? (hasImg ? "var(--w-custom)" : "linear-gradient(135deg,#18181b,#27272a)") : `var(--w-${w.id})`;
-    const icon = w.id === "custom" ? `<i class="ph-bold ${hasImg ? "ph-pencil-simple" : "ph-image"} look-wall-icon"></i>` : w.id === "none" ? `<i class="ph-bold ph-prohibit look-wall-icon"></i>` : "";
-    return `<button type="button" class="look-wall${w.id === "none" ? " is-none" : ""}" style="--wp:${bg}" data-look-wall="${w.id}" aria-pressed="${look.wallpaper === w.id}">${icon}<span>${w.name}</span></button>`;
-  }).join("");
+  const preview = $("look-wall-preview");
+  preview.style.background = look.wallpaper === "none" ? "" : TILE_BG[look.wallpaper] || wallpaperById(look.wallpaper)?.css || "";
+  preview.classList.toggle("is-none", look.wallpaper === "none");
+  $("look-wall-name").textContent = wallName(look.wallpaper);
   $("look-glass").classList.toggle("hidden", look.wallpaper === "none");
+  if (!$("wall-modal").classList.contains("hidden")) markTiles();
   [["alpha", (v) => `${Math.round(v * 100)}%`], ["blur", (v) => `${v}px`], ["dim", (v) => `${Math.round(v * 100)}%`]].forEach(([k, fmt]) => {
     $(`look-${k}`).value = look[k];
     $(`look-${k}-out`).textContent = fmt(look[k]);
@@ -149,16 +186,24 @@ function render() {
 export function bindLook() {
   apply();
   render();
-  const section = $("look-walls")?.closest("section");
+  const section = $("look-wall-preview")?.closest("section");
   if (!section) return;
-  section.addEventListener("click", (e) => {
+  const modal = $("wall-modal");
+  const pick = (e) => {
+    if (e.target.closest("[data-wall-open]")) return openGallery();
+    if (e.target.closest("[data-wall-close]")) return closeGallery();
+    const cat = e.target.closest("[data-wall-cat]")?.dataset.wallCat;
+    if (cat) return (wallCat = cat), renderGallery(), $("wall-grid").scrollTo({ top: 0 });
     const t = e.target.closest("[data-look-accent],[data-look-couple],[data-look-wall]");
     if (!t) return;
     if (t.dataset.lookAccent) update({ accent: t.dataset.lookAccent }, { colorsChanged: true });
     else if (t.dataset.lookCouple) update({ couple: t.dataset.lookCouple }, { colorsChanged: true });
     else if (t.dataset.lookWall === "custom") $("look-wall-file").click();
     else update({ wallpaper: t.dataset.lookWall });
-  });
+  };
+  section.addEventListener("click", pick);
+  modal.addEventListener("click", pick);
+  document.addEventListener("keydown", (e) => e.key === "Escape" && !modal.classList.contains("hidden") && closeGallery());
   // Cor personalizada: aplica enquanto arrasta, salva ao soltar.
   section.addEventListener("input", (e) => {
     const key = e.target.dataset.lookCustom;

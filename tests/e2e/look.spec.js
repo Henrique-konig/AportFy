@@ -21,7 +21,18 @@ test("trocar a cor e o papel de parede vale na hora e continua ao recarregar", a
   const paint = await page.locator("#new-transaction-btn").evaluate((b) => getComputedStyle(b).backgroundImage + getComputedStyle(b).backgroundColor);
   expect(paint).toMatch(/59, 130, 246|51, 112, 212/);
 
-  await page.locator('[data-look-wall="aurora"]').click();
+  await page.locator("[data-wall-open]").first().click();
+  await expect(page.locator("#wall-modal")).toBeVisible();
+  expect(await page.locator("#wall-grid .wall-tile").count()).toBeGreaterThanOrEqual(52);
+  await page.locator('#wall-grid [data-look-wall="aurora"]').click();
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/wall-gallery.png` });
+  await page.locator('#wall-cats [data-wall-cat="espaco"]').click();
+  await page.locator('#wall-grid [data-look-wall="eclipse"]').click();
+  await expect(page.locator("html")).toHaveAttribute("data-wallpaper", "eclipse");
+  await page.locator('#wall-cats [data-wall-cat="all"]').click();
+  await page.locator('#wall-grid [data-look-wall="aurora"]').click();
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#wall-modal")).toBeHidden();
   await expect(page.locator("html")).toHaveAttribute("data-wallpaper", "aurora");
   await expect(page.locator("#look-glass")).toBeVisible();
   await page.locator("#look-blur").fill("20");
