@@ -17,9 +17,9 @@ export default defineConfig({
     serviceWorkers: "block", // o service worker tem teste próprio (sw.spec.js)
   },
   webServer: {
-    command: `npx --yes serve -l ${PORT} .`,
+    command: `npx next build && npx next start -p ${PORT}`,
     url: `http://localhost:${PORT}`,
     reuseExistingServer: !process.env.CI,
-    timeout: 60000,
+    timeout: 240000,
   },
 });

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 //
-// Testes de tela: carregam o index.html real em um DOM simulado (jsdom) e exercitam o
+// Testes de tela: carregam o HTML real das telas (app/shell.html) em um DOM simulado (jsdom) e exercitam o
 // ui.js como o app faz — filtros, modais, abas e totais. Pegam regressões como filtros
 // "mortos", proventos duplicados ou ids que sumiram do HTML.
 import { readFileSync, readdirSync } from "node:fs";
@@ -21,9 +21,9 @@ if (!globalThis.localStorage) {
   });
 }
 
-const html = readFileSync("index.html", "utf8");
+const html = readFileSync("app/shell.html", "utf8");
 // Código de toda a interface (fachada + módulos em js/ui/).
-const uiSource = ["js/ui.js", ...readdirSync("js/ui").map((f) => `js/ui/${f}`)].map((f) => readFileSync(f, "utf8")).join("\n");
+const uiSource = ["public/js/ui.js", ...readdirSync("public/js/ui").map((f) => `public/js/ui/${f}`)].map((f) => readFileSync(f, "utf8")).join("\n");
 
 let ui;
 const accountHandlers = { onResend: vi.fn(async () => {}), onCheck: vi.fn(async () => {}), onDelete: vi.fn() };
@@ -72,7 +72,7 @@ beforeAll(async () => {
   globalThis.Chart = FakeChart;
   globalThis.Chart.getChart = () => null;
 
-  ui = await import("../js/ui.js");
+  ui = await import("../public/js/ui.js");
   ui.initCharts?.();
   ui.initReportsCharts?.();
   ui.initInvestmentCharts();
@@ -119,7 +119,7 @@ beforeEach(() => {
    Estrutura
 --------------------------------------------------------------- */
 describe("estrutura da página", () => {
-  it("todos os ids que o ui.js busca existem no index.html", () => {
+  it("todos os ids que o ui.js busca existem no HTML das telas", () => {
     const ids = [...uiSource.matchAll(/getElementById\("([^"]+)"\)/g)].map((m) => m[1]);
     expect(ids.length).toBeGreaterThan(200); // garante que o teste está lendo os módulos de verdade
     const missing = [...new Set(ids)].filter((id) => !$(id));
@@ -139,7 +139,7 @@ describe("estrutura da página", () => {
   });
 
   it("selects ocultos pelo dropdown customizado nunca recuperam largura (evita rolagem lateral)", () => {
-    const css = readFileSync("css/custom.css", "utf8");
+    const css = readFileSync("public/css/custom.css", "utf8");
     expect(css).toMatch(/\.sr-only-select\s*{[^}]*width:\s*1px\s*!important/);
   });
 });

@@ -17,8 +17,8 @@ test("registra o service worker, guarda o app e abre offline", async ({ page, co
     for (const name of names) urls.push(...(await (await caches.open(name)).keys()).map((r) => new URL(r.url).pathname));
     return { names, urls };
   });
-  expect(cached.names).toContain("aportfy-v2");
-  expect(cached.urls).toEqual(expect.arrayContaining(["/index.html", "/css/tailwind.css", "/js/app.js"]));
+  expect(cached.names).toContain("aportfy-v3");
+  expect(cached.urls).toEqual(expect.arrayContaining(["/", "/css/tailwind.css", "/js/app.js"]));
 
   await context.setOffline(true);
   await page.reload();

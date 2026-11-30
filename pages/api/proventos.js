@@ -1,5 +1,5 @@
 // =========================================================
-// AportFy — api/proventos.js (Vercel Serverless Function)
+// AportFy — pages/api/proventos.js (rota de API do Next.js, função serverless na Vercel)
 // Busca na API pública da B3 os proventos (inclusive os já
 // anunciados e ainda não pagos) de um FII/Fiagro ou de uma
 // ação e devolve em JSON normalizado. Existe porque a B3 não
@@ -9,7 +9,7 @@
 //   GET /api/proventos?ticker=TAEE11&type=acao  (ação)
 // =========================================================
 
-import { fetchTickerDividends, TICKER_PATTERN } from "./_lib/b3.js";
+import { fetchTickerDividends, TICKER_PATTERN } from "../../lib/b3.js";
 
 export default async function handler(req, res) {
   const ticker = String(req.query?.ticker || "").toUpperCase().trim();

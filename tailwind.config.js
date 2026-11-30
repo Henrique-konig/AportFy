@@ -1,11 +1,11 @@
-// Configuração do Tailwind usada para gerar o css/tailwind.css (npm run build:css).
+// Configuração do Tailwind usada para gerar o public/css/tailwind.css (npm run build:css).
 // É a mesma que antes ficava no index.html, quando o Tailwind rodava no navegador pelo CDN.
-// O Tailwind lê as classes usadas no index.html e em todos os arquivos de js/ e
+// O Tailwind lê as classes usadas no app/ (HTML das telas e layout) e em public/js/ e
 // gera só o CSS que o app usa (bem menor, e sem compilar nada na hora de abrir).
 
 /** @type {import('tailwindcss').Config} */
 export default {
-  content: ["./index.html", "./js/**/*.js"],
+  content: ["./app/**/*.{js,html}", "./public/js/**/*.js"],
   darkMode: "class",
   theme: {
     extend: {

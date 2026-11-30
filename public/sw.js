@@ -9,8 +9,8 @@
 //   abre o app na aba certa.
 // =========================================================
 
-const CACHE = "aportfy-v2";
-const SHELL = ["/", "/index.html", "/css/custom.css", "/css/tailwind.css", "/js/app.js", "/js/ui.js", "/manifest.webmanifest", "/assets/images/favicon.svg", "/assets/images/icon-192.png"];
+const CACHE = "aportfy-v3";
+const SHELL = ["/", "/css/custom.css", "/css/tailwind.css", "/js/app.js", "/js/ui.js", "/manifest.webmanifest", "/assets/images/favicon.svg", "/assets/images/icon-192.png"];
 const CDN_HOSTS = ["cdn.tailwindcss.com", "cdn.jsdelivr.net", "unpkg.com", "www.gstatic.com", "fonts.googleapis.com", "fonts.gstatic.com"];
 
 self.addEventListener("install", (event) => {
@@ -67,7 +67,7 @@ self.addEventListener("fetch", (event) => {
 
   if (url.origin === self.location.origin) {
     if (url.pathname.startsWith("/api/")) return;
-    event.respondWith(networkFirst(request, request.mode === "navigate" ? "/index.html" : null));
+    event.respondWith(networkFirst(request, request.mode === "navigate" ? "/" : null));
     return;
   }
   if (CDN_HOSTS.includes(url.hostname)) event.respondWith(staleWhileRevalidate(request));

@@ -10,7 +10,7 @@ const BRAPI_DIRECT = "https://brapi.dev/api";
 /**
  * Pede à Brapi pela função serverless /api/brapi, que guarda a chave (variável BRAPI_TOKEN na
  * Vercel, nunca no código do site) e mantém um cache compartilhado. Se a função não existir
- * (ex: `npx serve` local, que não tem /api), cai na Brapi direta, sem chave — o plano gratuito
+ * (ex: servidor sem as rotas /api), cai na Brapi direta, sem chave — o plano gratuito
  * libera Ações em /quote e FIIs em /quote/list.
  * @param {"quote"|"list"} kind
  * @param {{ symbol?: string, search?: string, dividends?: boolean }} params
@@ -167,7 +167,7 @@ async function fetchViaBrapi(symbol) {
  * Busca o calendário de proventos de um ativo — pagos e já anunciados — na API
  * pública da B3, por meio da função serverless `/api/proventos` (a B3 não
  * libera chamada direta do navegador). Só existe quando o app está na Vercel:
- * para Ações, se a função não responder (ex: `npx serve` local), tenta a Brapi.
+ * para Ações, se a função não responder (ex: servidor sem as rotas /api), tenta a Brapi.
  * Cada item traz a data-com (exDate), usada para saber quantas cotas o usuário
  * tinha com direito ao provento.
  * @param {string} ticker

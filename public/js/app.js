@@ -68,13 +68,16 @@ onAuthChange(async (user) => {
 /* ---------------------------------------------------------------
    Bootstrap
 --------------------------------------------------------------- */
-document.addEventListener("DOMContentLoaded", () => {
+// O Next.js liga este módulo depois de montar a página: o DOM já pode estar pronto (e o "load" já pode ter passado).
+const whenReady = (event, done, fn) => (done() ? fn() : (event === "load" ? window : document).addEventListener(event, fn, { once: true }));
+whenReady("DOMContentLoaded", () => document.readyState !== "loading", () => {
   initUIBindings();
+  document.documentElement.dataset.appReady = "1"; // testes e2e esperam por isto
 });
 
 /* -------------------- PWA: service worker -------------------- */
 if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
-  window.addEventListener("load", () => {
+  whenReady("load", () => document.readyState === "complete", () => {
     navigator.serviceWorker.register("/sw.js").catch((err) => console.warn("Service worker não registrado:", err));
   });
 }

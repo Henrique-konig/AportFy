@@ -1,5 +1,5 @@
 // =========================================================
-// AportFy — api/noticias.js (Vercel Serverless Function)
+// AportFy — pages/api/noticias.js (rota de API do Next.js, função serverless na Vercel)
 // Busca notícias por ticker na Alpha Vantage usando a chave guardada
 // na variável de ambiente ALPHA_VANTAGE_KEY (Vercel > Settings >
 // Environment Variables), para que ela nunca fique no código do

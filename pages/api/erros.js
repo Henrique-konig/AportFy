@@ -1,5 +1,5 @@
 // =========================================================
-// AportFy — api/erros.js (Vercel Serverless Function)
+// AportFy — pages/api/erros.js (rota de API do Next.js, função serverless na Vercel)
 // Recebe os avisos de erro do navegador (js/errors.js) e os escreve nos Logs da Vercel
 // (Projeto > Logs, filtrar por "erro-cliente"). Aceita só POST pequeno e limpa os campos.
 // =========================================================

@@ -1,12 +1,12 @@
 // =========================================================
-// AportFy — api/ativo.js (Vercel Serverless Function)
+// AportFy — pages/api/ativo.js (rota de API do Next.js, função serverless na Vercel)
 // Histórico de preço de 1 ano de uma ação ou FII, para a ficha do ativo (Yahoo Finance).
 //
 //   GET /api/ativo?ticker=MXRF11
 //   -> { ticker, name, price, closes: [["2026-01-02", 9.7], ...] }
 // =========================================================
 
-import { TICKER_PATTERN } from "./_lib/b3.js";
+import { TICKER_PATTERN } from "../../lib/b3.js";
 
 export default async function handler(req, res) {
   const ticker = String(req.query?.ticker || "").toUpperCase().trim();

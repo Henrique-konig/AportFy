@@ -1,5 +1,5 @@
 // =========================================================
-// AportFy — api/indices.js (Vercel Serverless Function)
+// AportFy — pages/api/indices.js (rota de API do Next.js, função serverless na Vercel)
 // Séries diárias para comparar a carteira com o mercado:
 //   - CDI: Banco Central (SGS, série 12 — taxa diária em %)
 //   - IBOV e IFIX: B3 (fechamento diário do índice, ano a ano)
@@ -8,7 +8,7 @@
 //   -> { cdi: [{date, rate}], ibov: [[date, valor]], ifix: [[date, valor]] }
 // =========================================================
 
-import { parseB3IndexYear } from "../js/calc.js";
+import { parseB3IndexYear } from "../../public/js/calc.js";
 
 const BCB_CDI_URL = "https://api.bcb.gov.br/dados/serie/bcdata.sgs.12/dados";
 const B3_INDEX_URL = "https://sistemaswebb3-listados.b3.com.br/indexStatisticsProxy/IndexCall/GetPortfolioDay";
