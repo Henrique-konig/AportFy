@@ -1,5 +1,5 @@
 // =========================================================
-// AportFy — api/notificacoes.js (Vercel Cron, uma vez por dia)
+// AportFy — pages/api/notificacoes.js (Vercel Cron, uma vez por dia)
 // Manda, por Firebase Cloud Messaging, os lembretes do dia para
 // cada aparelho que ativou as notificações:
 //   - contas e faturas de cartão que vencem hoje/amanhã (ou ontem);
@@ -14,10 +14,10 @@
 import { initializeApp, cert, getApps } from "firebase-admin/app";
 import { getFirestore } from "firebase-admin/firestore";
 import { getMessaging } from "firebase-admin/messaging";
-import { buildPushReminders, buildUpcomingDividends, evaluateAlerts, unpaidInvoices, weeklyRange } from "../js/calc.js";
-import { loadEtfs } from "./_lib/etfs.js";
-import { loadFundamentals } from "./_lib/fundamentus.js";
-import { fetchTickerDividends, TICKER_PATTERN } from "./_lib/b3.js";
+import { buildPushReminders, buildUpcomingDividends, evaluateAlerts, unpaidInvoices, weeklyRange } from "../../public/js/calc.js";
+import { loadEtfs } from "../../lib/etfs.js";
+import { loadFundamentals } from "../../lib/fundamentus.js";
+import { fetchTickerDividends, TICKER_PATTERN } from "../../lib/b3.js";
 
 export const config = { maxDuration: 60 };
 

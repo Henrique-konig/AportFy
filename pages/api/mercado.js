@@ -1,5 +1,5 @@
 // =========================================================
-// AportFy — api/mercado.js (Vercel Serverless Function)
+// AportFy — pages/api/mercado.js (rota de API do Next.js, função serverless na Vercel)
 // Dados do "Radar do Mercado" numa chamada só (cada parte falha sozinha, sem derrubar as outras):
 //   - maiores altas e baixas do dia, de ações e FIIs (Brapi, só papéis líquidos);
 //   - títulos do Tesouro Direto à venda (taxas de hoje);
@@ -9,7 +9,7 @@
 //   GET /api/mercado
 // =========================================================
 
-import { parseBcbLast, parseTesouro, pickMovers } from "../js/calc.js";
+import { parseBcbLast, parseTesouro, pickMovers } from "../../public/js/calc.js";
 
 const BRAPI_LIST = "https://brapi.dev/api/quote/list";
 const TESOURO_URL = "https://www.tesourodireto.com.br/o/rentabilidade/investir";

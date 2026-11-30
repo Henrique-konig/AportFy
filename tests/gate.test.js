@@ -1,6 +1,6 @@
 // Testa o filtro dos avisos do Firestore (js/gate.js) com relógio simulado.
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { createGate } from "../js/gate.js";
+import { createGate } from "../public/js/gate.js";
 
 describe("createGate", () => {
   beforeEach(() => vi.useFakeTimers());

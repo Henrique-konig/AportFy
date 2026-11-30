@@ -78,7 +78,7 @@ import {
   compareSeries,
   bestIndexes,
   editedInvestmentPurchases,
-} from "../js/calc.js";
+} from "../public/js/calc.js";
 
 describe("applyInvestmentSale", () => {
   it("reduz a quantidade, mantém o preço médio e grava a venda", () => {

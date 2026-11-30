@@ -1,5 +1,5 @@
 // =========================================================
-// AportFy — api/brapi.js (Vercel Serverless Function)
+// AportFy — pages/api/brapi.js (rota de API do Next.js, função serverless na Vercel)
 // Proxy da Brapi (cotações e proventos de Ações/FIIs). Existe para:
 //   - manter a chave da Brapi (variável BRAPI_TOKEN) só no servidor, nunca no código do site;
 //   - guardar as respostas em cache na rede da Vercel: muitos usuários pedindo o mesmo ticker

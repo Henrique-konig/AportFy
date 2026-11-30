@@ -3,7 +3,7 @@
 import { readFileSync } from "node:fs";
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 
-const source = readFileSync("sw.js", "utf8");
+const source = readFileSync("public/sw.js", "utf8");
 const ORIGIN = "https://aportfy.vercel.app";
 
 function makeEnv({ online = true } = {}) {
@@ -80,7 +80,7 @@ describe("service worker", () => {
   it("guarda o essencial do app ao instalar", () => {
     const [name] = [...env.stores.keys()];
     const urls = [...env.stores.get(name).keys()].map((u) => new URL(u).pathname);
-    expect(urls).toEqual(expect.arrayContaining(["/", "/index.html", "/js/app.js", "/manifest.webmanifest"]));
+    expect(urls).toEqual(expect.arrayContaining(["/", "/js/app.js", "/manifest.webmanifest"]));
   });
 
   it("arquivos do app: online vem da rede (e atualiza o cache); offline vem do cache", async () => {
@@ -92,10 +92,10 @@ describe("service worker", () => {
     expect(await offline.text()).toBe(`net:${ORIGIN}/js/ui/core.js`); // a cópia salva quando estava online
   });
 
-  it("offline, abrir qualquer página cai no index.html salvo", async () => {
+  it("offline, abrir qualquer página cai na página do app salva", async () => {
     env.network.online = false;
     const res = await env.dispatch("fetch", { request: env.request("/qualquer-coisa", "navigate") });
-    expect(await res.text()).toBe("shell:/index.html");
+    expect(await res.text()).toBe("shell:/");
   });
 
   it("não intercepta /api nem requisições que não são GET", async () => {
@@ -117,7 +117,7 @@ describe("service worker", () => {
   it("ao ativar uma versão nova, apaga caches antigos", async () => {
     env.stores.set("aportfy-v0", new Map());
     await env.dispatch("activate");
-    expect([...env.stores.keys()]).toEqual(["aportfy-v2"]);
+    expect([...env.stores.keys()]).toEqual(["aportfy-v3"]);
   });
 });
 

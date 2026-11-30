@@ -2,7 +2,7 @@
 // AportFy — push.js
 // Notificações com o app fechado (Firebase Cloud Messaging).
 // O aparelho gera um token, que fica em users/{uid}/pushTokens; uma
-// função agendada na Vercel (api/notificacoes.js) manda os lembretes
+// função agendada na Vercel (pages/api/notificacoes.js) manda os lembretes
 // uma vez por dia. As mensagens chegam no service worker (sw.js).
 // =========================================================
 

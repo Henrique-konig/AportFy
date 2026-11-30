@@ -7,7 +7,7 @@
 
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]):not(.sr-only-select), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
-// Criados em tempo de execução por dropdown.js e datepicker.js (não estão no index.html).
+// Criados em tempo de execução por dropdown.js e datepicker.js (não estão no app/shell.html).
 const POPUP_IDS = ["dropdown-popup", "datepicker-popup"];
 
 const isVisible =(el) => !el.classList.contains("hidden") && el.getClientRects().length > 0;

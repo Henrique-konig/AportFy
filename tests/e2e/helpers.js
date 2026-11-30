@@ -50,6 +50,8 @@ export async function openApp(page, { user = {}, seed = {}, routes } = {}) {
   if (routes) await routes(page);
 
   await page.goto("/");
+  // O app (public/js/app.js) liga depois que o Next monta a página: espera os botões estarem prontos.
+  await page.waitForSelector("html[data-app-ready]", { state: "attached" });
 }
 
 /** Documentos de uma coleção do Firestore falso. */

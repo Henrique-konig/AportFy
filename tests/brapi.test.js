@@ -1,7 +1,7 @@
 // Proxy da Brapi (api/brapi.js) e o cliente (js/api.js) que o usa, com a rede simulada.
 import { describe, it, expect, afterEach, vi } from "vitest";
-import handler, { buildBrapiUrl } from "../api/brapi.js";
-import { fetchQuotes } from "../js/api.js";
+import handler, { buildBrapiUrl } from "../pages/api/brapi.js";
+import { fetchQuotes } from "../public/js/api.js";
 
 function fakeRes() {
   const res = { statusCode: 200, headers: {}, body: null };

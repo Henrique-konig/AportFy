@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // Registro de erros: o navegador avisa (js/errors.js) e a função limpa e registra (api/erros.js).
 import { describe, it, expect, vi, beforeAll } from "vitest";
-import handler, { sanitize } from "../api/erros.js";
+import handler, { sanitize } from "../pages/api/erros.js";
 
 function fakeRes() {
   const res = { statusCode: 200, body: null, ended: false };
@@ -58,7 +58,7 @@ describe("js/errors.js", () => {
       beacons.push({ url, blob });
       return true;
     });
-    await import("../js/errors.js");
+    await import("../public/js/errors.js");
   });
   const fire = (message) => window.dispatchEvent(new ErrorEvent("error", { message, error: new Error(message) }));
 

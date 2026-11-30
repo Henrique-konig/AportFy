@@ -1,7 +1,7 @@
 // Testes das funções serverless que não dependem de rede:
 // a função agendada de notificações só aceita a chamada da Vercel (CRON_SECRET).
 import { describe, it, expect, afterEach } from "vitest";
-import handler from "../api/notificacoes.js";
+import handler from "../pages/api/notificacoes.js";
 
 function fakeRes() {
   const res = { statusCode: 200, body: null };

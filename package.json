@@ -5,9 +5,12 @@
   "description": "Dashboard financeiro pessoal e de casal — dark mode, glassmorphism e dados em tempo real via Firebase.",
   "type": "module",
   "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
     "test": "vitest run",
     "test:rules": "npx --yes firebase-tools emulators:exec --only firestore --project aportfy-rules-test \"vitest run --config vitest.rules.config.js\"",
-    "build:css": "tailwindcss -c tailwind.config.js -i tools/tailwind.css -o css/tailwind.css --minify",
+    "build:css": "tailwindcss -c tailwind.config.js -i tools/tailwind.css -o public/css/tailwind.css --minify",
     "test:e2e": "playwright test"
   },
   "repository": {
@@ -29,6 +32,9 @@
     "vitest": "^4.1.10"
   },
   "dependencies": {
-    "firebase-admin": "^13.10.0"
+    "firebase-admin": "^13.10.0",
+    "next": "^16.4.6",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
   }
 }

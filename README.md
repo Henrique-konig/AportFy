@@ -134,7 +134,8 @@ O AportFy reúne em um só painel o dia a dia financeiro (receitas, despesas, me
 | Camada | Tecnologia |
 | --- | --- |
 | Interface | HTML5, [Tailwind CSS](https://tailwindcss.com) (compilado antes do deploy, sem rodar no navegador), [Phosphor Icons](https://phosphoricons.com) |
-| Lógica | JavaScript puro (ES Modules), sem framework e sem bundler |
+| Base | [Next.js](https://nextjs.org) (App Router para a página, `pages/api` para as funções serverless) |
+| Lógica | JavaScript puro (ES Modules em `public/js`), ligado pela página do Next |
 | Gráficos | [Chart.js](https://www.chartjs.org) |
 | Autenticação e banco | Firebase Authentication e Cloud Firestore (tempo real via `onSnapshot`) |
 | Cotações | [Brapi](https://brapi.dev) (B3), [Binance](https://www.binance.com) e [CoinGecko](https://www.coingecko.com) (cripto) |
@@ -149,81 +150,58 @@ O AportFy reúne em um só painel o dia a dia financeiro (receitas, despesas, me
 
 ```
 .
-├── index.html            # Página única: login, sidebar e todas as views
-├── css/
-│   ├── custom.css        # Animações, scrollbars, glassmorphism e temas
-│   └── tailwind.css      # GERADO por `npm run build:css` (não edite à mão)
-├── js/
-│   ├── app.js            # Ponto de entrada: reage ao login/logout e liga o resto
-│   ├── app/              # O "cérebro" do app, dividido por assunto:
-│   │   ├── session.js        #   estado compartilhado (usuário, modo, últimos dados) e o filtro de avisos
-│   │   ├── subscriptions.js  #   assinaturas do Firestore, redesenho, recorrências, troca de modo
-│   │   ├── bindings.js       #   liga a interface (+ bind-finance, bind-investments, bind-settings)
-│   │   ├── bills-actions.js  #   contas, cartões e faturas
-│   │   ├── quotes.js         #   cotações e índices (CDI/IBOV/IFIX)
-│   │   ├── dividend-sync.js  #   proventos da B3
-│   │   ├── couple.js         #   espaço de casal e convites
-│   │   ├── backup.js, news-feed.js, push-actions.js, account-actions.js
-│   ├── errors.js         # Registro de erros em produção (avisa /api/erros)
-│   ├── ui.js             # Fachada que reexporta os módulos de js/ui/
-│   ├── ui/               # Interface dividida por área: core (estado e helpers), dashboard, transações,
-│   │                     # investimentos, proventos, saúde, histórico, alertas, tema, acessibilidade...
-│   ├── auth.js           # Login, registro, sessão e recuperação de senha
-│   ├── db.js             # CRUD e listeners em tempo real no Firestore
-│   ├── calc.js           # Cálculos puros (sem DOM/Firebase), cobertos por testes
-│   ├── api.js            # Cotações (Brapi e cripto), proventos (/api/proventos) e índices (/api/indices)
-│   ├── gate.js           # Filtro dos avisos do Firestore: ignora dados repetidos e junta rajadas num redesenho
-│   ├── format.js         # Formatação de números e datas com formatadores reaproveitados
-│   ├── news.js           # Notícias da carteira e do mercado
-│   ├── push.js           # Notificações: permissão e token do aparelho (Firebase Cloud Messaging)
-│   ├── datepicker.js     # Seletor de data customizado
-│   ├── dropdown.js       # Dropdown customizado para os selects
-│   └── firebase-config.js# Inicialização do Firebase SDK
-├── api/
-│   ├── proventos.js      # Função serverless (Vercel): proventos de Ações e FIIs na API da B3
-│   ├── noticias.js       # Função serverless (Vercel): notícias por ticker (chave da Alpha Vantage no servidor)
-│   ├── brapi.js          # Função serverless (Vercel): proxy da Brapi (chave só no servidor + cache)
-│   ├── mercado.js        # Função serverless (Vercel): altas/baixas (Brapi), Tesouro Direto e Selic/CDI/IPCA (Banco Central)
-│   ├── erros.js          # Função serverless (Vercel): recebe erros do navegador e os põe nos Logs
-│   ├── indices.js        # Função serverless (Vercel): CDI (Banco Central), Ibovespa e IFIX (B3)
-│   ├── notificacoes.js   # Cron diário (Vercel): lembretes de contas, faturas e proventos por push
-│   └── _lib/b3.js        # Busca de proventos na B3, usada por proventos.js e notificacoes.js
-├── tests/
-│   ├── calc.test.js      # Testes unitários de calc.js
-│   ├── ui.test.js        # Testes de tela (jsdom): filtros, modais, abas e totais
-│   ├── sw.test.js        # Testes do service worker (cache offline e notificações)
-│   ├── api.test.js       # Testes das funções serverless (proteção do cron)
-│   ├── gate.test.js      # Testes do filtro dos avisos do Firestore
-│   ├── perf.test.js      # Trava as otimizações de carregamento (CSS compilado em dia, módulos pré-carregados...)
-│   └── rules/            # Testes das regras do Firestore (emulador)
-├── assets/images/        # Favicon e ícones do app
-├── tailwind.config.js    # Configuração do Tailwind (tema, cores, animações)
-├── tools/tailwind.css    # Entrada do Tailwind (as 3 diretivas); a saída é o css/tailwind.css
-├── manifest.webmanifest  # Manifesto do PWA (nome, ícones, cores)
-├── sw.js                 # Service worker: interface offline
-├── .github/workflows/    # GitHub Actions: roda os testes a cada push
+├── app/                  # Next.js (App Router)
+│   ├── layout.js         # <head>: metadados, fontes, ícones, Chart.js, CSS e pré-carga dos módulos
+│   ├── page.js           # Página única: o HTML das telas + o carregador do app
+│   ├── shell.html        # HTML de todas as telas (login, sidebar, views e modais)
+│   ├── boot.js           # Liga public/js/app.js depois que o React monta a página
+│   └── modules.js        # Lista os módulos de public/js para pré-carregar todos em paralelo
+├── pages/api/            # Funções serverless (mesmos endereços /api/... de antes):
+│   ├── proventos.js      #   proventos de Ações e FIIs na API da B3
+│   ├── noticias.js       #   notícias por ticker (chave da Alpha Vantage no servidor)
+│   ├── brapi.js          #   proxy da Brapi (chave só no servidor + cache)
+│   ├── mercado.js        #   altas/baixas (Brapi), Tesouro Direto e Selic/CDI/IPCA (Banco Central)
+│   ├── erros.js          #   recebe erros do navegador e os põe nos Logs
+│   ├── indices.js        #   CDI (Banco Central), Ibovespa e IFIX (B3)
+│   ├── fundamentos.js, etfs.js, ativo.js  # indicadores de FIIs/ações, ETFs e ficha do ativo
+│   └── notificacoes.js   #   Cron diário (Vercel): lembretes de contas, faturas, proventos e resumo semanal
+├── lib/                  # Código só do servidor, usado pelas funções (B3, Fundamentus, ETFs)
+├── public/               # Servido como está:
+│   ├── js/
+│   │   ├── app.js        #   ponto de entrada: reage ao login/logout e liga o resto
+│   │   ├── app/          #   o "cérebro" do app (sessão, assinaturas do Firestore, ações por assunto)
+│   │   ├── ui.js, ui/    #   interface dividida por área (dashboard, transações, investimentos...)
+│   │   ├── calc.js       #   cálculos puros (sem DOM/Firebase), cobertos por testes
+│   │   ├── auth.js, db.js, api.js, gate.js, format.js, news.js, push.js, errors.js...
+│   │   └── firebase-config.js
+│   ├── css/
+│   │   ├── custom.css    #   animações, glassmorphism, temas e cores de modo
+│   │   └── tailwind.css  #   GERADO por `npm run build:css` (não edite à mão)
+│   ├── assets/images/    #   favicon e ícones do app
+│   ├── manifest.webmanifest  # manifesto do PWA
+│   └── sw.js             #   service worker: offline e notificações
+├── tests/                # Vitest (cálculos, telas em jsdom, service worker, APIs), Playwright (e2e) e regras
+├── tailwind.config.js    # Tema do Tailwind (paleta preta, verde neon e rosa no Casal)
+├── tools/tailwind.css    # Entrada do Tailwind; a saída é public/css/tailwind.css
+├── next.config.mjs       # Configuração do Next.js
+├── vercel.json           # Framework, cabeçalhos de segurança/cache, região e cron
 ├── firestore.rules       # Regras de segurança do Firestore
-├── firebase.json         # Configuração do emulador (testes das regras) e do deploy das regras
-├── vercel.json           # URLs limpas, cache de assets e região da função
-├── LICENSE               # Licença ISC
+├── firebase.json         # Emulador (testes das regras) e deploy das regras
 └── package.json
 ```
 
 ## Como rodar localmente
 
-Como o projeto usa ES Modules nativos, ele precisa ser servido por HTTP (não abra o `index.html` direto com `file://`). Qualquer servidor estático funciona:
-
 ```bash
 git clone https://github.com/Henrique-konig/AportFy.git
 cd AportFy
-npx serve .
+npm install
+npm run dev        # http://localhost:3000 (com as rotas /api)
 ```
 
-O Node.js é necessário apenas para o servidor estático de desenvolvimento e para os testes; o app em si não tem build.
+Para a versão de produção: `npm run build` e `npm start`. As funções que usam chaves (Brapi, notícias, notificações) precisam das variáveis de ambiente (veja abaixo); sem elas, respondem com erro e o resto do app funciona normalmente.
 
-> **Mexeu em classes do Tailwind (no `index.html` ou em `js/`)?** Rode `npm run build:css` para regenerar o `css/tailwind.css` e **commite o arquivo junto** (o deploy serve o arquivo pronto). Se esquecer, o teste `tests/perf.test.js` falha e avisa. Para regenerar sozinho enquanto edita: `npx tailwindcss -c tailwind.config.js -i tools/tailwind.css -o css/tailwind.css --watch`.
-
-> Os proventos vêm da função serverless `api/proventos.js`, que só existe na Vercel. Com `npx serve` o restante do app funciona normalmente; os proventos de FIIs ficam indisponíveis (e os de Ações usam a Brapi como reserva). Para testar a função localmente use `npx vercel dev`.
+> **Mexeu em classes do Tailwind (em `app/` ou `public/js/`)?** Rode `npm run build:css` para regenerar o `public/css/tailwind.css` e **commite o arquivo junto** (o deploy serve o arquivo pronto). Se esquecer, o teste `tests/perf.test.js` falha e avisa.
 
 ## Configuração
 
@@ -257,14 +235,14 @@ As chaves ficam **fora do código**: variáveis de ambiente da Vercel (Settings 
 
 | Serviço | Onde configurar | Efeito sem a chave |
 | --- | --- | --- |
-| Brapi | Variável de ambiente `BRAPI_TOKEN` na Vercel (usada só por [`api/brapi.js`](api/brapi.js)) | Cotações de Ações e FIIs funcionam no plano gratuito, sem token. Com a chave, o limite é maior. A chave nunca vai para o código do site, e as respostas ficam em cache na rede da Vercel (vários usuários pedindo o mesmo ticker viram uma chamada). Os proventos vêm da B3; a Brapi só serve de reserva |
-| Alpha Vantage | Variável de ambiente `ALPHA_VANTAGE_KEY` na Vercel (usada só por [`api/noticias.js`](api/noticias.js)) | A aba "Minha Carteira" de Notícias fica vazia e exibe um aviso |
+| Brapi | Variável de ambiente `BRAPI_TOKEN` na Vercel (usada só por [`pages/api/brapi.js`](pages/api/brapi.js)) | Cotações de Ações e FIIs funcionam no plano gratuito, sem token. Com a chave, o limite é maior. A chave nunca vai para o código do site, e as respostas ficam em cache na rede da Vercel (vários usuários pedindo o mesmo ticker viram uma chamada). Os proventos vêm da B3; a Brapi só serve de reserva |
+| Alpha Vantage | Variável de ambiente `ALPHA_VANTAGE_KEY` na Vercel (usada só por [`pages/api/noticias.js`](pages/api/noticias.js)) | A aba "Minha Carteira" de Notícias fica vazia e exibe um aviso |
 
 > A Alpha Vantage tem limite de 25 requisições por dia no plano gratuito, por isso as respostas ficam em cache local por 3 horas.
 
 ### 3. Notificações (opcional)
 
-O botão de ativar já funciona; para os lembretes diários serem **enviados**, a função agendada [`api/notificacoes.js`](api/notificacoes.js) precisa de duas variáveis de ambiente na Vercel:
+O botão de ativar já funciona; para os lembretes diários serem **enviados**, a função agendada [`pages/api/notificacoes.js`](pages/api/notificacoes.js) precisa de duas variáveis de ambiente na Vercel:
 
 | Variável | Como obter |
 | --- | --- |
@@ -333,7 +311,7 @@ npm test
 `npm test` roda seis camadas, sem Firebase nem rede:
 
 - **Cálculos** ([`tests/calc.test.js`](tests/calc.test.js)): os cálculos financeiros ficam isolados em [`js/calc.js`](js/calc.js), sem DOM ou Firebase — métricas e preço médio, vendas e histórico, saúde da carteira, aportes, proventos e calendário, comparação com CDI/Ibovespa/IFIX, independência financeira, alertas, orçamento, recorrências, faturas e parcelas de cartão, contas a pagar, saldo projetado, reserva de emergência, CSV e lembretes.
-- **Telas** ([`tests/ui.test.js`](tests/ui.test.js)): carrega o `index.html` real num DOM simulado (jsdom) e exercita filtros, modais, abas e totais, além de conferir que todo id usado pelo `ui.js` existe no HTML. Pensado para pegar regressões como filtros que não reagem ou proventos duplicados. Também cobre tema, primeiros passos, acessibilidade (modais, teclado nos selects), contas e cartões, modo privacidade e exportação.
+- **Telas** ([`tests/ui.test.js`](tests/ui.test.js)): carrega o HTML real das telas (`app/shell.html`) num DOM simulado (jsdom) e exercita filtros, modais, abas e totais, além de conferir que todo id usado pelo `ui.js` existe no HTML. Pensado para pegar regressões como filtros que não reagem ou proventos duplicados. Também cobre tema, primeiros passos, acessibilidade (modais, teclado nos selects), contas e cartões, modo privacidade e exportação.
 - **Service worker** ([`tests/sw.test.js`](tests/sw.test.js)): o que vai para o cache offline, o que sempre vem da rede (Firebase, APIs) e as notificações (exibir e abrir a aba certa).
 - **Funções serverless** ([`tests/api.test.js`](tests/api.test.js), [`tests/brapi.test.js`](tests/brapi.test.js), [`tests/errors.test.js`](tests/errors.test.js)): o cron recusa chamadas sem o segredo; o proxy da Brapi só aceita pedidos conhecidos e nunca expõe a chave; o registro de erros limpa e limita o que recebe.
 - **Desempenho** ([`tests/gate.test.js`](tests/gate.test.js), [`tests/perf.test.js`](tests/perf.test.js)): o filtro dos avisos do Firestore e as otimizações de carregamento (CSS do Tailwind em dia, módulos pré-carregados, só os pesos de ícone usados, sem desfoque nos cartões).

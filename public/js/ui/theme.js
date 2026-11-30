@@ -1,7 +1,7 @@
 // =========================================================
 // AportFy — ui/theme.js
 // Tema claro / escuro / do sistema. A preferência fica no navegador; um
-// script no <head> do index.html aplica o tema antes da página aparecer.
+// script no <head> (app/layout.js) aplica o tema antes da página aparecer.
 // =========================================================
 
 const THEME_KEY = "aportfy_theme";

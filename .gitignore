@@ -3,3 +3,5 @@ firestore-debug.log
 ui-debug.log
 test-results/
 playwright-report/
+.next/
+next-env.d.ts
