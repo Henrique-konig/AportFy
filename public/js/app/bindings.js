@@ -49,6 +49,8 @@ export function initUIBindings() {
   ui.bindAlerts();
   ui.bindInstallApp();
   ui.bindTheme();
+  ui.bindLook();
+  window.addEventListener("aportfy:look", () => rerenderAll());
   ui.bindPrivacy(() => rerenderAll());
   ui.bindReportsExport();
   ui.bindPlanning({

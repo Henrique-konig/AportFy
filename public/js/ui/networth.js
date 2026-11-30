@@ -6,7 +6,7 @@
 
 import { calcInvestmentMetrics, netWorthSeries } from "../calc.js";
 import { baseLineOptions, hexToRgba } from "./charts.js";
-import { escapeHtml, formatCurrency, formatDate, showToast, state } from "./core.js";
+import { escapeHtml, formatCurrency, formatDate, getModeColor, showToast, state } from "./core.js";
 import { getPendingUpcomingDividends } from "./dividends.js";
 
 const nw = {
@@ -40,10 +40,10 @@ const chartOptions = () => ({
 /** Degradê que some em direção ao eixo. */
 const fadeFill = ({ chart: c }) => {
   const { ctx, chartArea } = c;
-  if (!chartArea) return hexToRgba("#19f58a", 0.15);
+  if (!chartArea) return hexToRgba(getModeColor("personal"), 0.15);
   const g = ctx.createLinearGradient(0, chartArea.top, 0, chartArea.bottom);
-  g.addColorStop(0, hexToRgba("#19f58a", 0.35));
-  g.addColorStop(1, hexToRgba("#19f58a", 0));
+  g.addColorStop(0, hexToRgba(getModeColor("personal"), 0.35));
+  g.addColorStop(1, hexToRgba(getModeColor("personal"), 0));
   return g;
 };
 let accounts = []; // [{name, balance}] salvas em settings/portfolio

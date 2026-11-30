@@ -1666,6 +1666,31 @@
                 <button type="button" data-theme-option="light" class="theme-opt-btn flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold transition-all" aria-pressed="false"><i class="ph-bold ph-sun" aria-hidden="true"></i> Claro</button>
                 <button type="button" data-theme-option="system" class="theme-opt-btn flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold transition-all" aria-pressed="false"><i class="ph-bold ph-desktop" aria-hidden="true"></i> Sistema</button>
               </div>
+
+              <div class="mt-6 space-y-6">
+                <div>
+                  <p class="look-label">Cor do modo Pessoal <span id="look-accent-name" class="text-slate-500 font-medium"></span></p>
+                  <div id="look-accent" class="look-swatches" role="group" aria-label="Cor do modo Pessoal"></div>
+                </div>
+                <div>
+                  <p class="look-label">Cor do modo Casal <span id="look-couple-name" class="text-slate-500 font-medium"></span></p>
+                  <div id="look-couple" class="look-swatches" role="group" aria-label="Cor do modo Casal"></div>
+                </div>
+                <div>
+                  <p class="look-label">Papel de parede</p>
+                  <div id="look-walls" class="look-walls" role="group" aria-label="Papel de parede"></div>
+                  <input type="file" id="look-wall-file" accept="image/*" class="hidden" />
+                </div>
+                <div id="look-glass" class="hidden grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  <div class="look-range"><label for="look-alpha">Opacidade dos cartões</label><output id="look-alpha-out"></output><input type="range" id="look-alpha" min="0.15" max="0.95" step="0.05" /></div>
+                  <div class="look-range"><label for="look-blur">Desfoque</label><output id="look-blur-out"></output><input type="range" id="look-blur" min="0" max="30" step="1" /></div>
+                  <div class="look-range"><label for="look-dim">Escurecer o fundo</label><output id="look-dim-out"></output><input type="range" id="look-dim" min="0" max="0.8" step="0.05" /></div>
+                </div>
+                <div class="flex items-center justify-between gap-3">
+                  <p class="text-[11px] text-slate-500">A aparência fica salva neste aparelho.</p>
+                  <button type="button" id="look-reset" class="flex items-center gap-1.5 bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold px-3.5 py-2.5 rounded-xl transition-all"><i class="ph-bold ph-arrow-counter-clockwise" aria-hidden="true"></i> Restaurar padrão</button>
+                </div>
+              </div>
             </section>
 
             <section class="glass-card rounded-2xl p-5 sm:p-6 animate-slide-up">

@@ -43,3 +43,4 @@ export * from "./ui/compare.js";
 export * from "./ui/insights.js";
 export * from "./ui/wrapped.js";
 export * from "./ui/assistant.js";
+export * from "./ui/look.js";
