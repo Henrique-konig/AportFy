@@ -108,3 +108,28 @@ test.describe("assistente e relatórios novos", () => {
     expect(saved.filter((t) => t.description === "Mercado")).toHaveLength(4);
   });
 });
+
+test.describe("previsão, IR e celular", () => {
+  test("Dashboard mostra o mês que vem e o Histórico o informe de IR", async ({ page }) => {
+    await openApp(page, {
+      seed: {
+        ...seed,
+        [`users/${UID}/investments/i1`]: { ticker: "MXRF11", category: "FIIs", quantity: 100, avgPrice: 10, purchases: [{ date: "2025-03-01", quantity: 100, price: 10 }] },
+      },
+    });
+    await expect(page.locator("#proj-forecast")).toContainText("Mês que vem");
+    await page.locator('.nav-item[data-view="history"]').click();
+    await page.locator("#ir-year").selectOption("2025");
+    await expect(page.locator("#ir-body")).toContainText("100 cotas de MXRF11");
+  });
+
+  test("no celular a barra inferior navega e abre o assistente", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openApp(page, { seed });
+    await page.locator('#bottom-nav [data-view="transactions"]').click();
+    await expect(page.locator("#view-transactions")).toBeVisible();
+    await expect(page.locator('#bottom-nav [data-view="transactions"]')).toHaveClass(/is-active/);
+    await page.locator("#bottom-assistant").click();
+    await expect(page.locator("#assistant-panel")).toBeVisible();
+  });
+});

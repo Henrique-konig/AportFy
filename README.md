@@ -45,7 +45,7 @@ O AportFy reúne em um só painel o dia a dia financeiro (receitas, despesas, me
 - KPIs de saldo, receitas, despesas e progresso de metas, com comparação em relação ao mês anterior.
 - Filtro por mês/ano ou **Todos os meses** (acumulado). Ao escolher um mês, o saldo mostra o resultado daquele mês.
 - Fluxo de caixa dos últimos 6 meses e despesas por categoria do período selecionado.
-- **Saldo projetado do mês:** quanto deve sobrar no fim do mês, somando o que já entrou e saiu com o que ainda vai entrar e sair (transações com data futura, recorrências, contas e faturas a vencer), com a lista dos próximos lançamentos.
+- **Saldo projetado do mês:** quanto deve sobrar no fim do mês, somando o que já entrou e saiu com o que ainda vai entrar e sair (transações com data futura, recorrências, contas e faturas a vencer), com a lista dos próximos lançamentos. Avisa o dia em que o saldo do mês fica negativo (e o ponto mais baixo) e estima o **mês que vem** (receitas, contas fixas, faturas e gastos variáveis pela média).
 - **Reserva de emergência:** quantos meses de despesas a sua reserva cobre (média dos últimos 3 meses) e quanto falta para a meta (3, 6, 9 ou 12 meses). Você escolhe onde está a reserva: metas, investimentos e/ou um valor digitado.
 - **Primeiros passos:** para quem está começando, um roteiro curto (primeira transação, primeiro investimento, metas de alocação, instalar o app) que some quando tudo é feito ou ao dispensar.
 - **Central de alertas** (sino no cabeçalho): proventos a receber e recebidos, orçamentos estourando, metas perto do prazo, cotações desatualizadas, problemas de saúde da carteira e pedidos de entrada no Modo Casal.
@@ -89,6 +89,7 @@ O AportFy reúne em um só painel o dia a dia financeiro (receitas, despesas, me
 - Linha do tempo de compras, vendas e proventos, agrupada por mês, no estilo de extrato.
 - Filtros por tipo (compras, vendas, proventos), ativo, mês e busca, com totais comprados, vendidos, proventos recebidos e resultado das vendas.
 - **Exportar CSV** do que está filtrado (Excel em português) e **IR estimado nas vendas**: ações isentas até R$ 20 mil vendidos no mês, 15% do lucro acima disso; FIIs 20% do lucro. É estimativa mensal, sem compensar prejuízos de outros meses; confira o DARF.
+- **Informe para o Imposto de Renda:** bens e direitos em 31/12 pelo custo de aquisição (grupo/código e discriminação pronta para copiar), proventos isentos, JCP (tributação exclusiva) e vendas do ano, com exportação em CSV. É apoio para preencher: confira com o informe da corretora.
 
 **Radar do Mercado** (antiga aba Notícias)
 - **Índices:** Ibovespa e IFIX com o valor, a variação do dia, de 30 dias e de 12 meses.
@@ -118,7 +119,8 @@ O AportFy reúne em um só painel o dia a dia financeiro (receitas, despesas, me
 
 **Assistente** (botão ✦ no canto)
 - Escreva em português e ele lança: *"fiz uma compra ontem no mercado de 50 reais, nela foi 20 em carne de gado e 30 em frango"* vira dois lançamentos; *"hoje recebi meu salário de 1500"* vira receita. Mostra a prévia editável antes de salvar e permite desfazer.
-- Responde perguntas: *"quanto gastei com mercado este mês?"*, *"qual meu saldo?"*, *"maiores gastos da semana"*. Tudo roda no aparelho, sem IA externa.
+- Responde perguntas: *"quanto gastei com mercado este mês?"*, *"qual meu saldo?"*, *"maiores gastos da semana"*. Sem configuração, tudo roda no aparelho.
+- **Com IA (opcional):** com a variável `ANTHROPIC_API_KEY` na Vercel, o assistente passa a usar o Claude: entende qualquer frase, lê **foto de nota fiscal** (botão da câmera), responde análises e dá dicas. Só para quem está logado, com limite diário por usuário (`ASSISTANT_DAILY_LIMIT`, padrão 60). Envia ao Claude a mensagem e as últimas 300 transações. Sem a chave (ou se a IA falhar), volta para o modo do aparelho.
 
 **Saúde da Carteira**
 - Nota de 0 a 100 com quatro componentes: alinhamento às metas por categoria, concentração por ativo, diversificação (número efetivo de ativos) e dependência de poucos pagadores de proventos.
@@ -135,11 +137,12 @@ O AportFy reúne em um só painel o dia a dia financeiro (receitas, despesas, me
 - **Backup e restauração** de transações, metas, investimentos, proventos, **contas, cartões, compras e faturas** em arquivo `.json`. Ao restaurar, cartões ganham ids novos e as compras e faturas são religadas a eles.
 
 **App e acessibilidade**
+- **Menu agrupado** (Finanças, Investimentos, Relatórios) e, no celular, uma **barra inferior** com Início, Transações, Investir, Mais e o assistente no meio.
 - **Instalável (PWA):** pode ser instalado no celular ou no computador e abre como aplicativo; a interface carrega mesmo sem internet e os dados já vistos ficam disponíveis offline (cache do Firestore).
 - **Tema claro, escuro ou do sistema**, pelo botão no cabeçalho ou em Configurações.
-- **Aparência personalizada** (Configurações > Aparência): 12 cores prontas ou qualquer cor para o modo Pessoal e para o Casal, e papel de parede (Aurora, Galáxia, Pôr do sol, Oceano, Floresta, Grafite, Sua cor ou uma imagem sua). Com papel de parede, os cartões viram vidro translúcido, com opacidade, desfoque e escurecimento do fundo ajustáveis. Fica salvo no aparelho.
+- **Aparência personalizada** (Configurações > Aparência): 12 cores prontas ou qualquer cor para o modo Pessoal e para o Casal, e papel de parede (Aurora, Galáxia, Pôr do sol, Oceano, Floresta, Grafite, Sua cor ou uma imagem sua). Com papel de parede, os cartões viram vidro translúcido, com opacidade, desfoque e escurecimento do fundo ajustáveis. A galeria tem 66 fundos. Cores e fundo ficam salvos na conta e valem em todos os aparelhos (a imagem própria fica só no aparelho onde foi enviada).
 - **Modo privacidade** (ícone de olho no cabeçalho): esconde todos os valores em reais e borra os gráficos, para usar o app em público. A escolha fica salva no aparelho.
-- **Notificações** com o app fechado (Configurações → Notificações): uma vez por dia, de manhã, lembra das contas e faturas que vencem hoje ou amanhã (ou venceram ontem) e dos proventos que caem no dia seguinte, e avisa com 3 dias de antecedência das contas e faturas que vão vencer. Toda segunda-feira vem também o **resumo da semana** (quanto gastou, recebeu e quanto entrou de proventos). Tocar na notificação abre a aba certa.
+- **Notificações** com o app fechado (Configurações → Notificações): uma vez por dia, de manhã, lembra das contas e faturas que vencem hoje ou amanhã (ou venceram ontem) e dos proventos que caem no dia seguinte, e avisa com 3 dias de antecedência das contas e faturas que vão vencer. Toda segunda-feira vem também o **resumo da semana** (quanto gastou, recebeu e quanto entrou de proventos) e, todo dia 1º, o **resumo do mês** que acabou (entrou, saiu, sobrou, maior categoria e score). Tocar na notificação abre a aba certa.
 - Navegação por teclado (selects customizados, modais com Esc e foco preso), link "Pular para o conteúdo", rótulos para leitores de tela e respeito a "reduzir movimento".
 
 ## Stack
@@ -260,6 +263,7 @@ O botão de ativar já funciona; para os lembretes diários serem **enviados**, 
 | Variável | Como obter |
 | --- | --- |
 | `FIREBASE_SERVICE_ACCOUNT` | Firebase Console → Configurações do projeto → **Contas de serviço** → *Gerar nova chave privada*. Cole o **conteúdo inteiro** do JSON baixado como valor da variável. Esse arquivo dá acesso total ao projeto: não o coloque no repositório. |
+| `ANTHROPIC_API_KEY` | Opcional, liga a IA do assistente. Crie em console.anthropic.com → API Keys. É cobrada por uso; o limite diário por usuário segura o gasto. |
 | `CRON_SECRET` | Qualquer texto longo e aleatório (ex: gere com `openssl rand -hex 32`). A Vercel o envia no cron; chamadas sem ele são recusadas. |
 
 O agendamento está no [`vercel.json`](vercel.json) (`0 11 * * *` = 8h de Brasília, uma vez por dia — o máximo do plano gratuito). Depois de configurar, faça um novo deploy. Para testar na hora, chame a função com o segredo:

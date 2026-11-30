@@ -7,6 +7,7 @@
 import { answerQuestion, isQuestion, parseEntries } from "../assistant.js";
 import { escapeHtml, formatCurrency } from "./core.js";
 import { localToday } from "./insights.js";
+import { imageToDataUrl } from "./look.js";
 
 const $ = (id) => document.getElementById(id);
 const EXAMPLES = [
@@ -19,7 +20,9 @@ const EXAMPLES = [
 const HELP = `Me conte em português o que entrou ou saiu e eu lanço nas transações. Antes de salvar eu mostro tudo para você conferir.<br><br>
 <b>Exemplos</b><br>• gastei 35,90 no uber hoje<br>• paguei a conta de luz de 180 dia 10<br>• recebi 2 mil de freela ontem<br>• quanto gastei com mercado este mês?`;
 
-let api = { getTransactions: () => [], onCommit: async () => [], onUndo: async () => {} };
+let api = { getTransactions: () => [], onCommit: async () => [], onUndo: async () => {}, askAI: null };
+let aiAvailable = true;
+let pendingImage = null; // foto anexada, enviada junto com a próxima mensagem
 let pending = new Map(); // id da prévia → itens
 let seq = 0;
 
@@ -74,18 +77,40 @@ function refreshPreview(id) {
   box.innerHTML = previewHtml(id, items);
 }
 
-async function handle(text) {
-  bubble(escapeHtml(text).replace(/\n/g, "<br>"), "user");
+function showEntries(items) {
+  const id = `p${++seq}`;
+  pending.set(id, items);
+  bubble(previewHtml(id, items));
+}
+
+async function handle(text, image = null) {
+  bubble(`${image ? `<img src="${image}" alt="Foto enviada" class="assistant-photo" />` : ""}${escapeHtml(text).replace(/\n/g, "<br>")}`, "user");
   const today = localToday();
   if (/^\s*(ajuda|help|como funciona|o que (voce|você) faz)\??\s*$/i.test(text)) return bubble(HELP);
+
+  // IA (Claude), quando configurada. Sem ela (ou se falhar), segue o assistente local abaixo.
+  if (api.askAI && aiAvailable) {
+    const typing = bubble(`<span class="assistant-typing" aria-label="Pensando"><i></i><i></i><i></i></span>`);
+    let ai = null;
+    try {
+      ai = await api.askAI({ text, image, today, categories: categories() });
+    } catch (err) {
+      ai = { error: err.message };
+    }
+    typing.remove();
+    if (ai === null) aiAvailable = false; // não configurada: nem tenta de novo nesta visita
+    else if (ai.error) bubble(`<span class="text-slate-400">${escapeHtml(ai.error)} Usando o modo offline.</span>`);
+    else if (ai.kind === "answer" && ai.answer) return bubble(escapeHtml(ai.answer).replace(/\n/g, "<br>"));
+    else if (ai.entries?.length) return showEntries(ai.entries);
+    else return bubble("Não encontrei nenhum lançamento nessa mensagem. Pode detalhar o valor e o que foi?");
+  }
+  if (image) return bubble("Para ler fotos de notas é preciso ativar a IA do assistente (veja o README).");
   const items = isQuestion(text) ? [] : parseEntries(text, today);
   if (!items.length && (isQuestion(text) || /\?\s*$/.test(text))) {
     return bubble(escapeHtml(answerQuestion(text, api.getTransactions(), today, formatCurrency)).replace(/\n/g, "<br>"));
   }
   if (!items.length) return bubble(`Não encontrei nenhum valor nessa mensagem. Tente algo como <b>"gastei 50 no mercado hoje"</b> ou pergunte <b>"quanto gastei este mês?"</b>`);
-  const id = `p${++seq}`;
-  pending.set(id, items);
-  bubble(previewHtml(id, items));
+  showEntries(items);
 }
 
 async function confirm(id, button) {
@@ -140,10 +165,27 @@ export function bindAssistant(handlers) {
   $("assistant-form").addEventListener("submit", (e) => {
     e.preventDefault();
     const text = input.value.trim();
-    if (!text) return;
+    if (!text && !pendingImage) return;
+    const image = pendingImage;
+    pendingImage = null;
+    $("assistant-attach").classList.remove("has-photo");
     input.value = "";
     autosize();
-    handle(text);
+    handle(text, image);
+  });
+  $("assistant-attach").addEventListener("click", () => $("assistant-photo").click());
+  $("assistant-photo").addEventListener("change", async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    try {
+      pendingImage = await imageToDataUrl(file, 1600, 1_500_000);
+      $("assistant-attach").classList.add("has-photo");
+      input.placeholder = "Foto anexada. Escreva algo ou envie";
+      input.focus();
+    } catch {
+      bubble("Não consegui abrir essa imagem.");
+    }
   });
 
   const log = $("assistant-log");

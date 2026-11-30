@@ -246,6 +246,21 @@ export function monthWrapped(transactions, month) {
   };
 }
 
+/** Notificação do dia 1º: resumo do mês que acabou (null se ele não teve lançamentos). */
+export function monthlySummaryReminder(transactions, today) {
+  const month = shiftMonth(today.slice(0, 7), -1);
+  const w = monthWrapped(transactions, month);
+  if (!w.count) return null;
+  const brl = (v) => `R$ ${v.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  const name = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"][Number(month.slice(5)) - 1];
+  const parts = [
+    `Entrou ${brl(w.income)}, saiu ${brl(w.expense)}: ${w.net >= 0 ? "sobrou" : "faltou"} ${brl(Math.abs(w.net))}.`,
+    w.topCategories[0] && `Mais em ${w.topCategories[0].name} (${Math.round(w.topCategories[0].pct * 100)}%).`,
+    w.score && `Score ${w.score.score}.`,
+  ];
+  return { tag: `month-${month}`, title: `Seu ${name} em números`, body: parts.filter(Boolean).join(" "), view: "reports" };
+}
+
 /* ---------------- 12. Calendário financeiro ---------------- */
 /**
  * Eventos do mês por dia: transações, contas a pagar, faturas, recorrências ainda não lançadas e proventos.

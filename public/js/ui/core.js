@@ -596,6 +596,9 @@ export function bindSidebarToggle() {
   el.mobileSidebarToggle?.addEventListener("click", () => openMobileSidebar());
   el.sidebarMobileCloseBtn?.addEventListener("click", () => closeMobileSidebar());
   el.sidebarMobileBackdrop?.addEventListener("click", () => closeMobileSidebar());
+  // Barra inferior (celular): "Mais" abre o menu completo e o botão do meio, o assistente.
+  document.getElementById("bottom-more")?.addEventListener("click", () => openMobileSidebar());
+  document.getElementById("bottom-assistant")?.addEventListener("click", () => document.getElementById("assistant-fab")?.click());
 }
 
 export function setActiveView(view) {
@@ -609,6 +612,7 @@ export function setActiveView(view) {
   el.viewSections.forEach((section) => {
     section.classList.toggle("hidden", section.id !== `view-${view}`);
   });
+  document.querySelectorAll("#bottom-nav [data-view]").forEach((b) => b.classList.toggle("is-active", b.dataset.view === view));
 
   const meta = VIEW_META[view] || VIEW_META.dashboard;
   el.pageTitle.textContent = meta.title;

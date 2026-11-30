@@ -67,8 +67,37 @@ function apply({ colorsChanged = false } = {}) {
   if (colorsChanged) window.dispatchEvent(new CustomEvent("aportfy:look"));
 }
 
-function save() {
+/* Sincronização com a conta: o app liga com onLookSync; aqui só guardamos quando mudou e avisamos. */
+const SYNCED = ["accent", "couple", "wallpaper", "alpha", "blur", "dim"];
+let syncHandler = null;
+let syncTimer = null;
+export const onLookSync = (handler) => (syncHandler = handler);
+
+function save({ sync = true } = {}) {
+  if (sync) look = { ...look, changedAt: Date.now() };
   store.set(KEY, JSON.stringify({ ...look, vars: lookVars(look) }));
+  if (sync && syncHandler) {
+    clearTimeout(syncTimer);
+    syncTimer = setTimeout(() => syncHandler(Object.fromEntries([...SYNCED, "changedAt"].map((k) => [k, look[k]]))), 800);
+  }
+}
+
+/** Aparência que veio da conta (outro aparelho). Só vale se for mais nova que a deste aparelho. */
+export function applyRemoteLook(remote) {
+  // Conta ainda sem aparência salva: sobe a deste aparelho, se ela foi personalizada.
+  if (!remote) {
+    if (SYNCED.some((k) => look[k] !== DEFAULT_LOOK[k])) save();
+    return;
+  }
+  if (!remote.changedAt || remote.changedAt <= (look.changedAt || 0)) return;
+  const next = Object.fromEntries(SYNCED.filter((k) => remote[k] != null).map((k) => [k, remote[k]]));
+  // A imagem própria fica em cada aparelho: sem ela aqui, mantém o fundo atual.
+  if (next.wallpaper === "custom" && !store.get(IMG_KEY)) delete next.wallpaper;
+  const colorsChanged = next.accent !== look.accent || next.couple !== look.couple;
+  look = { ...look, ...next, changedAt: remote.changedAt };
+  apply({ colorsChanged });
+  save({ sync: false });
+  render();
 }
 
 function update(changes, opts) {
@@ -79,16 +108,17 @@ function update(changes, opts) {
 }
 
 /* ---------------- Imagem própria: reduz e comprime antes de guardar ---------------- */
-async function imageToDataUrl(file) {
+/** Lê a imagem, reduz para no máximo `maxSide` px e comprime em JPEG até caber em `maxLen` caracteres. */
+export async function imageToDataUrl(file, maxSide = 2200, maxLen = 2_800_000) {
   const bitmap = await createImageBitmap(file);
-  const scale = Math.min(1, 2200 / Math.max(bitmap.width, bitmap.height));
+  const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));
   const canvas = Object.assign(document.createElement("canvas"), { width: Math.round(bitmap.width * scale), height: Math.round(bitmap.height * scale) });
   canvas.getContext("2d").drawImage(bitmap, 0, 0, canvas.width, canvas.height);
   bitmap.close?.();
   // O navegador guarda uns 5 MB por site: baixa a qualidade até caber com folga.
   for (const q of [0.86, 0.75, 0.62, 0.5]) {
     const url = canvas.toDataURL("image/jpeg", q);
-    if (url.length < 2_800_000) return url;
+    if (url.length < maxLen) return url;
   }
   return canvas.toDataURL("image/jpeg", 0.4);
 }
