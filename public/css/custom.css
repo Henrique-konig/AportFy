@@ -1730,3 +1730,4 @@ html.theme-light .ir-table td.ir-text { color: #52525b; }
 @media print { .bottom-nav { display: none !important; } }
 /* Tema claro: bordas escuras com transparência (usadas nos blocos novos) ficam cinza-claro. */
 html.theme-light .border-slate-800\/70, html.theme-light .border-slate-800\/60 { border-color: #e4e4e7; }
+.assistant-kind { width: 32px; height: 32px; flex-shrink: 0; border-radius: 10px; display: grid; place-items: center; font-size: 16px; color: rgb(var(--spot-rgb)); background: rgb(var(--spot-rgb) / .12); }

@@ -46,46 +46,49 @@ export function subscribeExtras(id) {
 
 export const todayLocal = () => new Date().toLocaleDateString("sv-SE");
 
-export function bindBillsActions() {
-  const run = async (fn, okMessage, errorMessage) => {
-    try {
-      await fn();
-      if (okMessage) ui.showToast(okMessage, "success");
-      return true;
-    } catch (err) {
-      console.error(err);
-      ui.showToast(errorMessage, "error");
-      return false;
-    }
-  };
+const run = async (fn, okMessage, errorMessage) => {
+  try {
+    await fn();
+    if (okMessage) ui.showToast(okMessage, "success");
+    return true;
+  } catch (err) {
+    console.error(err);
+    ui.showToast(errorMessage, "error");
+    return false;
+  }
+};
 
-  ui.bindBills({
+/** Contas novas a partir do formulário (ou do assistente): uma só, mensal ou parcelada (uma por mês). */
+export function newBills(data) {
+  const base = { description: data.description, amount: data.amount, category: data.category, dueDate: data.dueDate };
+  if (data.repeat === "installments") {
+    const parts = splitInstallments(data.amount, data.installments);
+    const day = Number(data.dueDate.slice(8, 10));
+    return parts.map((amount, i) => ({
+      ...base,
+      description: `${data.description} (${i + 1}/${parts.length})`.slice(0, 200),
+      amount,
+      dueDate: addMonthsToDate(data.dueDate, i, day),
+      paid: false,
+      paidAt: null,
+      recurring: false,
+      installment: i + 1,
+      installments: parts.length,
+    }));
+  }
+  const recurring = data.repeat === "monthly";
+  return [{ ...base, paid: false, paidAt: null, recurring, ...(recurring ? { dayOfMonth: Number(data.dueDate.slice(8, 10)) } : {}) }];
+}
+
+/** Ações de contas e cartões (a tela de Contas e o assistente usam as mesmas). */
+export const billHandlers = {
     saveBill: async (data, editingId) => {
       const id = activeSpaceId();
       const base = { description: data.description, amount: data.amount, category: data.category, dueDate: data.dueDate };
-      let ok;
-      if (editingId) {
-        ok = await run(() => updateInCollection(session.activeMode, id, "bills", editingId, base), "Conta atualizada.", "Erro ao salvar a conta.");
-      } else if (data.repeat === "installments") {
-        const parts = splitInstallments(data.amount, data.installments);
-        const day = Number(data.dueDate.slice(8, 10));
-        const bills = parts.map((amount, i) => ({
-          ...base,
-          description: `${data.description} (${i + 1}/${parts.length})`.slice(0, 200),
-          amount,
-          dueDate: addMonthsToDate(data.dueDate, i, day),
-          paid: false,
-          paidAt: null,
-          recurring: false,
-          installment: i + 1,
-          installments: parts.length,
-        }));
-        ok = await run(() => addBills(session.activeMode, id, bills), `${parts.length} parcelas criadas.`, "Erro ao salvar as parcelas.");
-      } else {
-        const recurring = data.repeat === "monthly";
-        const bill = { ...base, paid: false, paidAt: null, recurring, ...(recurring ? { dayOfMonth: Number(data.dueDate.slice(8, 10)) } : {}) };
-        ok = await run(() => addToCollection(session.activeMode, id, "bills", bill), "Conta criada.", "Erro ao salvar a conta.");
-      }
+      const bills = newBills(data);
+      const ok = editingId
+        ? await run(() => updateInCollection(session.activeMode, id, "bills", editingId, base), "Conta atualizada.", "Erro ao salvar a conta.")
+        : await run(() => addBills(session.activeMode, id, bills), bills.length > 1 ? `${bills.length} parcelas criadas.` : "Conta criada.", "Erro ao salvar a conta.");
       if (ok) ui.closeBillModal();
     },
 
@@ -142,5 +145,8 @@ export function bindBillsActions() {
         "Erro ao desfazer o pagamento da fatura."
       );
     },
-  });
+};
+
+export function bindBillsActions() {
+  ui.bindBills(billHandlers);
 }

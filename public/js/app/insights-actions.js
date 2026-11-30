@@ -8,6 +8,8 @@ import * as ui from "../ui.js";
 import { addTransactions, deleteTransaction } from "../db.js";
 import { dedupeImport, parseStatementFile } from "../insights.js";
 import { activeSpaceId, session } from "./session.js";
+import { assistantContext, assistantData } from "./assistant-context.js";
+import { runAssistantActions } from "./assistant-actions.js";
 
 // No casal, quem lança a despesa é quem pagou (base do acerto de contas).
 const withPayer = (list) => (session.activeMode === "couple" ? list.map((t) => (t.type === "expense" ? { ...t, paidBy: session.activeUser.uid } : t)) : list);
@@ -39,7 +41,7 @@ async function importStatement(file) {
 
 /**
  * Pergunta à IA (/api/assistente). Devolve null quando a IA não está configurada (o app usa o modo local),
- * {error} quando falhou, ou {kind, entries, answer}.
+ * {error} quando falhou, ou {answer, actions}.
  */
 async function askAI({ text, image, today, categories }) {
   const token = await session.activeUser?.getIdToken?.();
@@ -47,7 +49,7 @@ async function askAI({ text, image, today, categories }) {
   const res = await fetch("/api/assistente", {
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-    body: JSON.stringify({ text, image, today, categories, transactions: session.latestTransactions.slice(0, 300) }),
+    body: JSON.stringify({ text, image, today, categories, context: assistantContext() }),
   });
   if (res.status === 503 || res.status === 404) return null;
   const data = await res.json().catch(() => ({}));
@@ -58,10 +60,9 @@ export function bindInsightsActions() {
   ui.bindInsights();
   ui.bindWrapped();
   ui.bindAssistant({
-    getTransactions: () => session.latestTransactions,
-    onCommit: (list) => addTransactions(session.activeMode, activeSpaceId(), withPayer(list)),
-    onUndo: removeAll,
     askAI,
+    getData: assistantData,
+    runActions: runAssistantActions,
   });
   const input = document.getElementById("statement-import-file");
   input?.addEventListener("change", () => {

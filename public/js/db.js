@@ -813,8 +813,10 @@ export function deleteFromCollection(mode, id, name, docId) {
 export async function addBills(mode, id, bills) {
   const batch = writeBatch(db);
   const col = collection(db, spacePath(mode, id, "bills"));
-  bills.forEach((b) => batch.set(doc(col), { ...b, createdAt: serverTimestamp() }));
-  return batch.commit();
+  const refs = bills.map(() => doc(col));
+  bills.forEach((b, i) => batch.set(refs[i], { ...b, createdAt: serverTimestamp() }));
+  await batch.commit();
+  return refs.map((r) => r.id);
 }
 
 /**

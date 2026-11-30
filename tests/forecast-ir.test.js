@@ -90,3 +90,23 @@ describe("api/assistente", () => {
     expect(res.code).toBe(401);
   });
 });
+
+describe("assistente: ações da IA", async () => {
+  const { cleanActions } = await import("../pages/api/assistente.js");
+  it("mantém só ações completas e normaliza categoria, valores e ticker", () => {
+    const out = cleanActions(
+      [
+        { kind: "bill", description: "Internet", amount: 120, category: "Moradia", date: "2026-12-10", repeat: "monthly" },
+        { kind: "card_purchase", ref: "Nubank", description: "Celular", amount: 2400, category: "Xyz", date: "2026-11-30", installments: 12 },
+        { kind: "investment_buy", ticker: "mxrf11", category: "FIIs", quantity: 10, price: 10.5, date: "2026-11-30" },
+        { kind: "goal_deposit", ref: "Viagem", amount: 200 },
+        { kind: "transaction", description: "", amount: 10, date: "2026-11-30" },
+        { kind: "hack" },
+      ],
+      ["Moradia", "Outros"]
+    );
+    expect(out.map((a) => a.kind)).toEqual(["bill", "card_purchase", "investment_buy", "goal_deposit"]);
+    expect(out[1]).toMatchObject({ category: "Outros", installments: 12 });
+    expect(out[2].ticker).toBe("MXRF11");
+  });
+});

@@ -29,12 +29,12 @@ test.describe("assistente e relatórios novos", () => {
     await expect(page.locator(".assistant-item")).toHaveCount(2);
     await shot(page, "assistant-preview");
     await page.locator('[data-act="confirm"]').click();
-    await expect(page.locator("#assistant-log")).toContainText("2 lançamentos feitos");
+    await expect(page.locator("#assistant-log")).toContainText("2 ações feitas");
 
     await page.fill("#assistant-input", "hoje recebi meu salario de 1500 reais");
     await page.keyboard.press("Enter");
     await page.locator('[data-act="confirm"]').last().click();
-    await expect(page.locator("#assistant-log")).toContainText("Lançado");
+    await expect(page.locator("#assistant-log")).toContainText("Feito");
 
     const saved = await readCollection(page, `users/${UID}/transactions`);
     expect(saved.filter((t) => t.description?.startsWith("Carne")).map((t) => [t.description, t.amount, t.category, t.date])).toEqual([
@@ -131,5 +131,59 @@ test.describe("previsão, IR e celular", () => {
     await expect(page.locator('#bottom-nav [data-view="transactions"]')).toHaveClass(/is-active/);
     await page.locator("#bottom-assistant").click();
     await expect(page.locator("#assistant-panel")).toBeVisible();
+  });
+});
+
+test.describe("assistente com IA (simulada) em todo o app", () => {
+  test("cria conta, meta, compra no cartão e compra de ativo; desfazer remove tudo", async ({ page }) => {
+    let sent = null;
+    await openApp(page, {
+      seed: { ...seed, [`users/${UID}/cards/c1`]: { name: "Nubank", limit: 5000, closingDay: 1, dueDay: 8 } },
+      routes: (p) =>
+        p.route("**/api/assistente", async (route) => {
+          sent = route.request().postDataJSON();
+          await route.fulfill({
+            contentType: "application/json",
+            body: JSON.stringify({
+              answer: "Vou criar isso para você.",
+              actions: [
+                { kind: "bill", description: "Internet", amount: 120, category: "Moradia", date: iso(10), repeat: "monthly", installments: 2 },
+                { kind: "goal", description: "Viagem", amount: 5000, date: null },
+                { kind: "card_purchase", ref: "Nubank", description: "Celular", amount: 2400, category: "Outros", date: iso(0), installments: 12 },
+                { kind: "investment_buy", ticker: "MXRF11", category: "FIIs", quantity: 10, price: 10.5, date: iso(0) },
+              ],
+            }),
+          });
+        }),
+    });
+    await page.locator("#assistant-fab").click();
+    await page.fill("#assistant-input", "faz tudo isso");
+    await page.keyboard.press("Enter");
+    await expect(page.locator(".assistant-item")).toHaveCount(4);
+    // A IA recebeu o resumo de todo o app.
+    expect(sent.context).toContain("## Cartões");
+    expect(sent.context).toContain("Nubank");
+    await page.locator('[data-act="confirm"]').click();
+    await expect(page.locator("#assistant-log")).toContainText("4 ações feitas");
+
+    const col = (name) => readCollection(page, `users/${UID}/${name}`);
+    expect((await col("bills")).find((b) => b.description === "Internet")).toMatchObject({ amount: 120, recurring: true });
+    expect((await col("goals")).find((g) => g.name === "Viagem")).toMatchObject({ targetAmount: 5000, currentAmount: 0 });
+    expect((await col("cardPurchases")).find((x) => x.description === "Celular")).toMatchObject({ cardId: "c1", installments: 12 });
+    expect((await col("investments")).find((i) => i.ticker === "MXRF11")).toMatchObject({ quantity: 10, avgPrice: 10.5 });
+
+    await page.locator('[data-act="undo"]').click();
+    await expect.poll(async () => (await col("goals")).length + (await col("bills")).filter((b) => b.description === "Internet").length + (await col("cardPurchases")).length + (await col("investments")).length).toBe(0);
+  });
+
+  test("sem IA, responde sobre metas e contas com os dados do app", async ({ page }) => {
+    await openApp(page, { seed: { ...seed, [`users/${UID}/goals/g1`]: { name: "Viagem", targetAmount: 5000, currentAmount: 1200 } } });
+    await page.locator("#assistant-fab").click();
+    await page.fill("#assistant-input", "como estão minhas metas?");
+    await page.keyboard.press("Enter");
+    await expect(page.locator(".assistant-msg.is-bot").last()).toContainText("Viagem");
+    await page.fill("#assistant-input", "quais contas vencem?");
+    await page.keyboard.press("Enter");
+    await expect(page.locator(".assistant-msg.is-bot").last()).toContainText("Conta de luz");
   });
 });
