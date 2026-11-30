@@ -106,6 +106,9 @@ export async function reauthenticateWithGoogle() {
  */
 export async function logout() {
   await signOut(auth);
+  try {
+    ["aportfy_chat", "aportfy_memory"].forEach((k) => localStorage.removeItem(k)); // conversa do assistente não passa para outra conta
+  } catch {}
 }
 
 /**
