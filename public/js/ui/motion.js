@@ -1,16 +1,38 @@
 // =========================================================
 // AportFy — ui/motion.js
-// Efeitos de movimento: luz que segue o mouse nos cartões, "pulo" dos
-// valores que mudam e gráficos com entrada mais suave. O visual fica em
-// css/custom.css (seção "Movimento"); nada aqui altera texto ou dados.
+// Efeitos de movimento: luz e inclinação 3D nos KPIs seguindo o mouse, destaque
+// que desliza no menu, "pulo" dos valores que mudam e gráficos mais elegantes.
+// O visual fica em public/css/custom.css; nada aqui altera texto ou dados.
 // =========================================================
 
 const BUMP_TARGETS = ".kpi-card h3, #networth-total, #inv-kpi-total";
+const MAX_TILT = 5; // graus
+
+/** Destaque do menu lateral: um bloco que desliza até o item ativo. */
+function bindNavIndicator() {
+  const nav = document.querySelector("#sidebar nav");
+  if (!nav) return;
+  const pill = Object.assign(document.createElement("span"), { className: "nav-indicator", ariaHidden: "true" });
+  nav.prepend(pill);
+  document.body.classList.add("has-nav-indicator");
+  const place = () => {
+    const active = nav.querySelector(".nav-item.active-nav");
+    pill.style.opacity = active ? "1" : "0";
+    if (!active) return;
+    pill.style.height = `${active.offsetHeight}px`;
+    pill.style.transform = `translateY(${active.offsetTop}px)`;
+  };
+  new MutationObserver(place).observe(nav, { subtree: true, attributes: true, attributeFilter: ["class"] });
+  new ResizeObserver(place).observe(nav);
+  place();
+}
 
 export function bindMotion() {
   if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
 
-  // Luz dos cartões: um cálculo por quadro, só no cartão sob o mouse.
+  bindNavIndicator();
+
+  // KPIs: luz na posição do mouse e inclinação 3D leve. Um cálculo por quadro, só no cartão sob o mouse.
   let pending = null;
   document.addEventListener(
     "pointermove",
@@ -21,10 +43,25 @@ export function bindMotion() {
         const { card, x, y } = pending;
         pending = null;
         const r = card.getBoundingClientRect();
+        const px = (x - r.left) / r.width;
+        const py = (y - r.top) / r.height;
         card.style.setProperty("--mx", `${x - r.left}px`);
         card.style.setProperty("--my", `${y - r.top}px`);
+        card.style.setProperty("--ry", `${((px - 0.5) * 2 * MAX_TILT).toFixed(2)}deg`);
+        card.style.setProperty("--rx", `${((0.5 - py) * 2 * MAX_TILT).toFixed(2)}deg`);
       });
       pending = { card, x: e.clientX, y: e.clientY };
+    },
+    { passive: true }
+  );
+  document.addEventListener(
+    "pointerout",
+    (e) => {
+      const card = e.target.closest?.(".kpi-card");
+      if (card && !card.contains(e.relatedTarget)) {
+        card.style.removeProperty("--rx");
+        card.style.removeProperty("--ry");
+      }
     },
     { passive: true }
   );
@@ -39,6 +76,20 @@ export function bindMotion() {
   });
   document.querySelectorAll(BUMP_TARGETS).forEach((el) => bump.observe(el, { childList: true, characterData: true, subtree: true }));
 
-  // Gráficos: entrada mais longa e com desaceleração suave.
-  if (window.Chart) Object.assign(window.Chart.defaults.animation, { duration: 650, easing: "easeOutQuart" });
+  // Gráficos: entrada suave, fonte do app e dicas (tooltip) de vidro escuro com borda acesa.
+  const Chart = window.Chart;
+  if (Chart) {
+    Object.assign(Chart.defaults.animation, { duration: 650, easing: "easeOutQuart" });
+    Chart.defaults.font.family = "Geist, Inter, system-ui, sans-serif";
+    Object.assign(Chart.defaults.plugins.tooltip, {
+      backgroundColor: "rgba(10, 10, 14, 0.94)",
+      borderColor: "rgba(255, 255, 255, 0.12)",
+      borderWidth: 1,
+      padding: 10,
+      cornerRadius: 10,
+      titleColor: "#e4e4e7",
+      bodyColor: "#a1a1aa",
+      boxPadding: 4,
+    });
+  }
 }
