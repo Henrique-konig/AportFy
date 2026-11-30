@@ -12,10 +12,13 @@ import Anthropic from "@anthropic-ai/sdk";
 import { getAuth } from "firebase-admin/auth";
 import { FieldValue, getFirestore } from "firebase-admin/firestore";
 import { adminApp } from "../../lib/firebase-admin.js";
+import { aiEffort, aiModel } from "../../public/js/ai-models.js";
 
-export const config = { maxDuration: 60, api: { bodyParser: { sizeLimit: "4mb" } } };
+// Força alta/máxima pode levar minutos: dá tempo à função.
+export const config = { maxDuration: 300, api: { bodyParser: { sizeLimit: "4mb" } } };
 
-const MODEL = "claude-opus-5-5";
+// Mais força = mais raciocínio = mais tokens de saída.
+const MAX_TOKENS = { low: 16000, medium: 16000, high: 32000, xhigh: 64000, max: 64000 };
 const DAILY_LIMIT = Number(process.env.ASSISTANT_DAILY_LIMIT) || 60;
 
 export const ACTION_KINDS = ["transaction", "bill", "bill_pay", "card", "card_purchase", "goal", "goal_deposit", "budget", "recurrence", "investment_buy", "investment_sell", "dividend"];
@@ -152,7 +155,9 @@ export default async function handler(req, res) {
     return res.status(401).json({ error: "Faça login de novo." });
   }
 
-  const { text = "", image = null, today, categories = [], context = "" } = req.body || {};
+  const { text = "", image = null, today, categories = [], context = "", model: modelId, effort: effortId } = req.body || {};
+  const model = aiModel(modelId);
+  const effort = aiEffort(effortId).id;
   if (!String(text).trim() && !image) return res.status(400).json({ error: "Mensagem vazia." });
   if (!(await withinLimit(uid))) return res.status(429).json({ error: `Limite de ${DAILY_LIMIT} mensagens por dia atingido.` });
 
@@ -166,16 +171,20 @@ export default async function handler(req, res) {
 
   try {
     const client = new Anthropic();
-    const response = await client.beta.messages.create({
-      model: MODEL,
-      max_tokens: 16000,
-      betas: ["server-side-fallback-2026-07-01"],
-      fallbacks: "default",
-      system: SYSTEM,
-      output_config: { effort: "low", format: { type: "json_schema", schema: SCHEMA } },
-      messages: [{ role: "user", content }],
-    });
+    // Streaming: respostas longas (força alta) não estouram o tempo limite do SDK.
+    const response = await client.beta.messages
+      .stream({
+        model: model.model,
+        max_tokens: MAX_TOKENS[effort],
+        // Reserva automática em caso de sobrecarga (só no Opus).
+        ...(model.id === "opus" && { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" }),
+        system: SYSTEM,
+        output_config: { effort, format: { type: "json_schema", schema: SCHEMA } },
+        messages: [{ role: "user", content }],
+      })
+      .finalMessage();
     if (response.stop_reason === "refusal") return res.status(200).json({ answer: "Não posso ajudar com esse pedido.", actions: [] });
+    if (response.stop_reason === "max_tokens") return res.status(200).json({ error: "A resposta ficou longa demais. Tente uma força menor ou divida o pedido." });
     const out = JSON.parse(response.content.find((b) => b.type === "text")?.text || "{}");
     return res.status(200).json({ answer: String(out.answer || ""), actions: cleanActions(out.actions, categories) });
   } catch (err) {

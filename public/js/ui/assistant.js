@@ -4,6 +4,7 @@
 // O entendimento do texto fica em js/assistant.js (roda no aparelho, sem IA externa).
 // =========================================================
 
+import { AI_EFFORTS, AI_MODELS, DEFAULT_AI, aiEffort, aiModel } from "../ai-models.js";
 import { answerQuestion, isQuestion, parseEntries } from "../assistant.js";
 import { escapeHtml, formatCurrency } from "./core.js";
 import { localToday } from "./insights.js";
@@ -24,6 +25,15 @@ const HELP = `Eu cuido do app inteiro: transações, contas, cartões, metas, or
 
 let api = { getData: () => ({ transactions: [] }), runActions: async () => ({ done: 0, errors: [], undo: async () => {} }), askAI: null };
 let aiAvailable = true;
+// Modelo e força escolhidos na aba (ficam neste navegador).
+const AI_KEY = "aportfy_ai";
+let ai = (() => {
+  try {
+    return { ...DEFAULT_AI, ...JSON.parse(localStorage.getItem(AI_KEY) || "{}") };
+  } catch {
+    return { ...DEFAULT_AI };
+  }
+})();
 let pendingImage = null; // foto anexada, enviada junto com a próxima mensagem
 const pending = new Map(); // id da prévia → ações
 const undos = new Map(); // id → desfazer
@@ -115,20 +125,21 @@ async function handle(text, image = null) {
 
   // IA (Claude), quando configurada: enxerga e mexe no app inteiro. Sem ela (ou se falhar), segue o modo local.
   if (api.askAI && aiAvailable) {
-    const typing = bubble(`<span class="assistant-typing" aria-label="Pensando"><i></i><i></i><i></i></span>`);
-    let ai = null;
+    const m = aiModel(ai.model);
+    const typing = bubble(`<span class="assistant-typing" aria-label="Pensando"><i></i><i></i><i></i></span><span class="assistant-thinking">${m.name} · força ${aiEffort(ai.effort).name.toLowerCase()}</span>`);
+    let reply = null;
     try {
-      ai = await api.askAI({ text, image, today, categories: categories() });
+      reply = await api.askAI({ text, image, today, categories: categories(), model: m.id, effort: aiEffort(ai.effort).id });
     } catch (err) {
-      ai = { error: err.message };
+      reply = { error: err.message };
     }
     typing.remove();
-    if (ai === null) aiAvailable = false; // não configurada: nem tenta de novo nesta visita
-    else if (ai.error) bubble(`<span class="text-slate-400">${escapeHtml(ai.error)} Usando o modo offline.</span>`);
+    if (reply === null) (aiAvailable = false), renderStatus(); // não configurada: nem tenta de novo nesta visita
+    else if (reply.error) bubble(`<span class="text-slate-400">${escapeHtml(reply.error)} Usando o modo offline.</span>`);
     else {
-      if (ai.answer) bubble(text2html(ai.answer));
-      if (ai.actions?.length) showActions(ai.actions);
-      else if (!ai.answer) bubble("Não entendi. Pode detalhar?");
+      if (reply.answer) bubble(text2html(reply.answer));
+      if (reply.actions?.length) showActions(reply.actions);
+      else if (!reply.answer) bubble("Não entendi. Pode detalhar?");
       return;
     }
   }
@@ -159,14 +170,44 @@ async function confirm(id, button) {
   }
 }
 
-function setOpen(open) {
-  $("assistant-panel").classList.toggle("hidden", !open);
-  $("assistant-fab").classList.toggle("is-open", open);
-  $("assistant-fab").setAttribute("aria-expanded", String(open));
-  if (open) {
-    if (!$("assistant-log").children.length) bubble(`Olá! ${HELP}`);
-    setTimeout(() => $("assistant-input").focus(), 50);
-  }
+/* ---------------- Modelo e força ---------------- */
+function renderStatus() {
+  $("assistant-status").textContent = aiAvailable && api.askAI
+    ? `${aiModel(ai.model).name} · força ${aiEffort(ai.effort).name.toLowerCase()} · confere tudo antes de salvar`
+    : "Modo offline: lança transações e responde sobre seus dados";
+}
+
+function renderAiPicker() {
+  const cur = aiModel(ai.model).id;
+  $("assistant-models").innerHTML = AI_MODELS.map(
+    (m) => `<button type="button" class="assistant-model" role="radio" aria-checked="${m.id === cur}" data-ai-model="${m.id}">
+      <span class="assistant-model-icon"><i class="ph-bold ${m.icon}"></i></span>
+      <span class="min-w-0 flex-1"><span class="flex items-center gap-2"><b>${m.name}</b><em>${m.tag}</em></span><span class="block text-[11px] text-slate-500 leading-snug mt-0.5">${m.desc}</span></span>
+    </button>`
+  ).join("");
+  const e = aiEffort(ai.effort);
+  const i = AI_EFFORTS.indexOf(e);
+  $("assistant-effort").value = i;
+  $("assistant-effort").style.setProperty("--fill", `${(i / (AI_EFFORTS.length - 1)) * 100}%`);
+  $("assistant-effort").setAttribute("aria-valuetext", e.name);
+  $("assistant-effort-out").textContent = e.name;
+  $("assistant-effort-out").dataset.level = i;
+  $("assistant-effort-hint").textContent = e.hint;
+  renderStatus();
+}
+
+function setAi(changes) {
+  ai = { ...ai, ...changes };
+  try {
+    localStorage.setItem(AI_KEY, JSON.stringify(ai));
+  } catch {}
+  renderAiPicker();
+}
+
+function greet() {
+  $("assistant-log").innerHTML = "";
+  pending.clear();
+  bubble(`Olá! ${HELP}`);
 }
 
 /** @param {{getData:()=>Object, runActions:(list:Array)=>Promise<{done:number, errors:string[], undo:Function}>, askAI:Function}} handlers */
@@ -174,11 +215,18 @@ export function bindAssistant(handlers) {
   api = { ...api, ...handlers };
   const input = $("assistant-input");
   if (!input) return;
-  $("assistant-fab").addEventListener("click", () => setOpen($("assistant-panel").classList.contains("hidden")));
-  $("assistant-close").addEventListener("click", () => setOpen(false));
-  document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && !$("assistant-panel").classList.contains("hidden")) setOpen(false);
+  greet();
+  renderAiPicker();
+  $("assistant-new").addEventListener("click", () => (greet(), input.focus()));
+  $("assistant-models").addEventListener("click", (e) => {
+    const id = e.target.closest("[data-ai-model]")?.dataset.aiModel;
+    if (id) setAi({ model: id });
   });
+  $("assistant-effort").addEventListener("input", (e) => setAi({ effort: AI_EFFORTS[Number(e.target.value)].id }));
+  // Ao abrir a aba, já deixa pronto para digitar (no computador; no celular abriria o teclado).
+  document.querySelectorAll('[data-view="assistant"]').forEach((b) =>
+    b.addEventListener("click", () => matchMedia("(pointer: fine)").matches && setTimeout(() => input.focus(), 60))
+  );
   $("assistant-chips").innerHTML = EXAMPLES.map((t) => `<button type="button" class="assistant-chip">${escapeHtml(t)}</button>`).join("");
   $("assistant-chips").addEventListener("click", (e) => {
     const chip = e.target.closest(".assistant-chip");

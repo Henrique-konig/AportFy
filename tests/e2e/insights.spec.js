@@ -22,8 +22,8 @@ seed[`users/${UID}/bills/b1`] = { description: "Conta de luz", amount: 180, cate
 test.describe("assistente e relatórios novos", () => {
   test("assistente lança a compra do mercado com itens e o salário", async ({ page }) => {
     await openApp(page, { seed });
-    await page.locator("#assistant-fab").click();
-    await expect(page.locator("#assistant-panel")).toBeVisible();
+    await page.locator(".nav-item[data-view=\"assistant\"]").click();
+    await expect(page.locator("#view-assistant")).toBeVisible();
     await page.fill("#assistant-input", "Fiz uma compra ontem no mercado de 50 reais, nela foi 20 reais em carne de gado e 30 reais em carne de frango");
     await page.keyboard.press("Enter");
     await expect(page.locator(".assistant-item")).toHaveCount(2);
@@ -130,7 +130,7 @@ test.describe("previsão, IR e celular", () => {
     await expect(page.locator("#view-transactions")).toBeVisible();
     await expect(page.locator('#bottom-nav [data-view="transactions"]')).toHaveClass(/is-active/);
     await page.locator("#bottom-assistant").click();
-    await expect(page.locator("#assistant-panel")).toBeVisible();
+    await expect(page.locator("#view-assistant")).toBeVisible();
   });
 });
 
@@ -156,10 +156,17 @@ test.describe("assistente com IA (simulada) em todo o app", () => {
           });
         }),
     });
-    await page.locator("#assistant-fab").click();
+    await page.locator(".nav-item[data-view=\"assistant\"]").click();
+    // Escolhe o modelo e a força: vão junto no pedido e ficam salvos.
+    await page.locator('[data-ai-model="sonnet"]').click();
+    await page.locator("#assistant-effort").fill("2");
+    await expect(page.locator("#assistant-effort-out")).toHaveText("Forte");
+    await expect(page.locator("#assistant-status")).toContainText("Sonnet 5.5");
+    await shot(page, "assistant-tab");
     await page.fill("#assistant-input", "faz tudo isso");
     await page.keyboard.press("Enter");
     await expect(page.locator(".assistant-item")).toHaveCount(4);
+    expect(sent).toMatchObject({ model: "sonnet", effort: "high" });
     // A IA recebeu o resumo de todo o app.
     expect(sent.context).toContain("## Cartões");
     expect(sent.context).toContain("Nubank");
@@ -178,7 +185,7 @@ test.describe("assistente com IA (simulada) em todo o app", () => {
 
   test("sem IA, responde sobre metas e contas com os dados do app", async ({ page }) => {
     await openApp(page, { seed: { ...seed, [`users/${UID}/goals/g1`]: { name: "Viagem", targetAmount: 5000, currentAmount: 1200 } } });
-    await page.locator("#assistant-fab").click();
+    await page.locator(".nav-item[data-view=\"assistant\"]").click();
     await page.fill("#assistant-input", "como estão minhas metas?");
     await page.keyboard.press("Enter");
     await expect(page.locator(".assistant-msg.is-bot").last()).toContainText("Viagem");

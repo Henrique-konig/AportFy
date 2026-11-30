@@ -1,4 +1,6 @@
 import { describe, it, expect } from "vitest";
+import { readFileSync } from "node:fs";
+import { AI_EFFORTS, AI_MODELS, DEFAULT_AI, aiEffort, aiModel } from "../public/js/ai-models.js";
 import { accentVars, inkFor, paletteVars } from "../public/js/palette.js";
 import { WALL_CATEGORIES, WALLPAPERS, wallpaperById } from "../public/js/wallpapers.js";
 
@@ -36,5 +38,26 @@ describe("papéis de parede", () => {
     });
     // Os ids antigos continuam valendo para quem já tinha escolhido um fundo.
     ["aurora", "galaxia", "sunset", "oceano", "floresta", "grafite", "cor"].forEach((id) => expect(wallpaperById(id)).not.toBeNull());
+  });
+
+  it("os animados usam o prefixo fx- (o CSS anima por ele) e cada um tem animação no CSS", () => {
+    const css = readFileSync("public/css/custom.css", "utf8");
+    const fx = WALLPAPERS.filter((x) => x.cat === "animado");
+    expect(fx.length).toBeGreaterThanOrEqual(10);
+    fx.forEach((x) => {
+      expect(x.id).toMatch(/^fx-/);
+      expect(css).toContain(`html[data-wallpaper="${x.id}"] .fx`);
+    });
+  });
+});
+
+describe("modelos e força do assistente", () => {
+  it("aceita só o que está na lista e cai no padrão", () => {
+    expect(aiModel("haiku").model).toBe("claude-haiku-5-5");
+    expect(aiModel("gpt").id).toBe(DEFAULT_AI.model);
+    expect(aiEffort("max").id).toBe("max");
+    expect(aiEffort("turbo").id).toBe(DEFAULT_AI.effort);
+    expect(AI_EFFORTS.map((e) => e.id)).toEqual(["low", "medium", "high", "xhigh", "max"]);
+    expect(new Set(AI_MODELS.map((m) => m.model)).size).toBe(AI_MODELS.length);
   });
 });

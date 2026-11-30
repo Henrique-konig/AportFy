@@ -384,6 +384,7 @@ export const VIEW_META = {
   transactions: { title: "Transações", subtitle: "Histórico completo de receitas e despesas" },
   statement: { title: "Extrato", subtitle: "Movimentação dia a dia com saldo acumulado" },
   calendar: { title: "Calendário", subtitle: "Contas, faturas, salário e proventos em cada dia" },
+  assistant: { title: "Assistente", subtitle: "Converse com a IA que cuida das finanças" },
   achievements: { title: "Conquistas", subtitle: "Seu score financeiro e as medalhas que você já ganhou" },
   goals: { title: "Metas", subtitle: "Acompanhe o progresso dos seus objetivos financeiros" },
   budget: { title: "Orçamento", subtitle: "Acompanhe seus limites de gasto por categoria" },
@@ -596,9 +597,8 @@ export function bindSidebarToggle() {
   el.mobileSidebarToggle?.addEventListener("click", () => openMobileSidebar());
   el.sidebarMobileCloseBtn?.addEventListener("click", () => closeMobileSidebar());
   el.sidebarMobileBackdrop?.addEventListener("click", () => closeMobileSidebar());
-  // Barra inferior (celular): "Mais" abre o menu completo e o botão do meio, o assistente.
+  // Barra inferior (celular): "Mais" abre o menu completo (o botão do meio é a aba do assistente).
   document.getElementById("bottom-more")?.addEventListener("click", () => openMobileSidebar());
-  document.getElementById("bottom-assistant")?.addEventListener("click", () => document.getElementById("assistant-fab")?.click());
 }
 
 export function setActiveView(view) {

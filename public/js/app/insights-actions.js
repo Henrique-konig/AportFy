@@ -43,13 +43,13 @@ async function importStatement(file) {
  * Pergunta à IA (/api/assistente). Devolve null quando a IA não está configurada (o app usa o modo local),
  * {error} quando falhou, ou {answer, actions}.
  */
-async function askAI({ text, image, today, categories }) {
+async function askAI(msg) {
   const token = await session.activeUser?.getIdToken?.();
   if (!token) return null;
   const res = await fetch("/api/assistente", {
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-    body: JSON.stringify({ text, image, today, categories, context: assistantContext() }),
+    body: JSON.stringify({ ...msg, context: assistantContext() }),
   });
   if (res.status === 503 || res.status === 404) return null;
   const data = await res.json().catch(() => ({}));

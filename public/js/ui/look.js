@@ -164,7 +164,7 @@ function renderGallery() {
     .join("");
   const hasImg = !!store.get(IMG_KEY);
   const tile = (x, i) =>
-    `<button type="button" class="wall-tile" data-look-wall="${x.id}" data-i="${i}" style="animation-delay:${Math.min(i, 24) * 18}ms"><span>${x.name}</span></button>`;
+    `<button type="button" class="wall-tile" data-look-wall="${x.id}" data-i="${i}" style="animation-delay:${Math.min(i, 24) * 18}ms">${x.cat === "animado" ? `<em class="wall-fx">Animado</em>` : ""}<span>${x.name}</span></button>`;
   const special = `<button type="button" class="wall-tile is-upload" data-look-wall="custom"><i class="ph-bold ${hasImg ? "ph-pencil-simple" : "ph-upload-simple"}"></i><span>${hasImg ? "Trocar sua imagem" : "Enviar imagem"}</span></button>
     <button type="button" class="wall-tile is-none" data-look-wall="none"><i class="ph-bold ph-prohibit"></i><span>Sem fundo</span></button>`;
   const cats = wallCat === "all" ? WALL_CATEGORIES : WALL_CATEGORIES.filter((c) => c.id === wallCat);
