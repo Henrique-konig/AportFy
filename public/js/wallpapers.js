@@ -17,6 +17,7 @@ const stars = (o = 1) => [
 const ACC = (a) => `rgb(var(--accent-500) / ${a})`;
 
 export const WALL_CATEGORIES = [
+  { id: "animado", name: "Animados" },
   { id: "mesh", name: "Aurora e mesh" },
   { id: "espaco", name: "Espaço" },
   { id: "ceu", name: "Céu" },
@@ -30,6 +31,18 @@ export const WALL_CATEGORIES = [
 const w = (id, name, cat, css) => ({ id, name, cat, css });
 
 export const WALLPAPERS = [
+  /* ---------- Animados: o fundo abaixo + camadas em movimento (custom.css, "fx-") ---------- */
+  w("fx-aurora", "Aurora viva", "animado", mesh("#04050a", rg(ACC(0.5), 18, 20, 55), rg("rgb(34 211 238 / .4)", 85, 30, 50), rg("rgb(168 85 247 / .45)", 45, 90, 55))),
+  w("fx-lava", "Lava", "animado", mesh("#0c0204", rg("rgb(249 115 22 / .55)", 25, 75, 45), rg("rgb(225 29 72 / .5)", 75, 30, 45), rg("rgb(236 72 153 / .35)", 50, 50, 35))),
+  w("fx-estrelas", "Noite estrelada", "animado", mesh("#02030a", ...stars(), rg("rgb(99 102 241 / .3)", 70, 30, 55), rg("rgb(14 165 233 / .2)", 20, 80, 50))),
+  w("fx-vortice", "Vórtice", "animado", `radial-gradient(circle at 50% 50%, transparent 0, #050508 72%), conic-gradient(from 0deg at 50% 50%, ${ACC(0.7)}, rgb(34 211 238 / .6), rgb(168 85 247 / .7), rgb(236 72 153 / .6), ${ACC(0.7)}), #050508`),
+  w("fx-synthwave", "Synthwave", "animado", `radial-gradient(circle at 50% 42%, rgb(251 191 36 / .95) 0 11%, rgb(236 72 153 / .6) 12%, transparent 26%), repeating-linear-gradient(0deg, rgb(236 72 153 / .5) 0 1px, transparent 1px 18px) 0 100% / 100% 48% no-repeat, linear-gradient(180deg, #0b0221 0%, #3b0764 50%, #0b0221 50.5%)`),
+  w("fx-matrix", "Chuva de dados", "animado", mesh("#010805", `repeating-linear-gradient(90deg, rgb(74 222 128 / .22) 0 1px, transparent 1px 26px)`, rg("rgb(22 163 74 / .25)", 50, 40, 70))),
+  w("fx-pulso", "Pulso", "animado", mesh("#030507", `radial-gradient(circle at 50% 50%, transparent 0 14%, ${ACC(0.5)} 14.5%, transparent 16%, transparent 27%, ${ACC(0.3)} 27.5%, transparent 29%, transparent 40%, ${ACC(0.15)} 40.5%, transparent 42%)`, rg(ACC(0.25), 50, 50, 30))),
+  w("fx-fluido", "Degradê fluido", "animado", `linear-gradient(120deg, ${ACC(0.75)}, rgb(34 211 238 / .7), rgb(168 85 247 / .75), rgb(236 72 153 / .7)), #000`),
+  w("fx-bolhas", "Bolhas", "animado", mesh("#020617", `radial-gradient(circle at 30% 30%, rgb(186 230 253 / .35) 0 8px, transparent 9px) 0 0 / 90px 110px`, rg("rgb(14 165 233 / .45)", 50, 100, 80), rg("rgb(30 64 175 / .5)", 50, 0, 70))),
+  w("fx-vagalumes", "Vaga-lumes", "animado", mesh("#020805", `radial-gradient(circle, rgb(253 224 71 / .9) 0 1.5px, rgb(253 224 71 / .25) 3px, transparent 7px) 0 0 / 130px 150px`, rg("rgb(21 128 61 / .4)", 50, 100, 80), rg("rgb(6 78 59 / .5)", 20, 20, 60))),
+
   /* ---------- Aurora e mesh ---------- */
   w("aurora", "Aurora", "mesh", mesh("#05060a", rg(ACC(0.55), 12, 18), rg("rgb(34 211 238 / .45)", 88, 12, 50, 45), rg("rgb(168 85 247 / .5)", 70, 92, 60, 55), rg("rgb(236 72 153 / .35)", 25, 85, 40))),
   w("boreal", "Boreal", "mesh", mesh("#02040a", rg("rgb(16 185 129 / .55)", 20, 10, 70, 40), rg("rgb(45 212 191 / .4)", 70, 25, 60, 35), rg("rgb(139 92 246 / .45)", 85, 70, 55), GRAIN)),

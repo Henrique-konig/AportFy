@@ -91,6 +91,11 @@
             <i class="ph-fill ph-squares-four text-lg shrink-0"></i>
             <span class="sidebar-label">Dashboard</span>
           </button>
+          <button data-view="assistant" class="nav-item w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all">
+            <i class="ph-fill ph-sparkle text-lg shrink-0"></i>
+            <span class="sidebar-label">Assistente</span>
+            <span class="nav-badge sidebar-label">IA</span>
+          </button>
           <button data-view="transactions" class="nav-item w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all">
             <i class="ph-bold ph-arrows-left-right text-lg shrink-0"></i>
             <span class="sidebar-label">Transações</span>
@@ -1221,6 +1226,52 @@
           </div>
 
           <!-- ======================= VIEW: EXTRATO ======================= -->
+          <!-- ============ ASSISTENTE (aba) ============ -->
+          <div id="view-assistant" class="view-section hidden">
+            <div class="assistant-page">
+              <section class="assistant-chat glass-card rounded-2xl animate-slide-up" aria-label="Conversa com o assistente">
+                <div class="assistant-head">
+                  <span class="assistant-avatar"><i class="ph-fill ph-sparkle"></i></span>
+                  <div class="min-w-0">
+                    <p class="font-bold text-sm">Assistente AportFy</p>
+                    <p id="assistant-status" class="text-[11px] text-slate-500 truncate"></p>
+                  </div>
+                  <button type="button" id="assistant-new" class="assistant-ghost ml-auto" title="Limpar a conversa"><i class="ph-bold ph-plus"></i><span class="hidden sm:inline"> Nova conversa</span></button>
+                </div>
+                <div id="assistant-log" class="assistant-log custom-scroll" aria-live="polite"></div>
+                <div id="assistant-chips" class="flex gap-2 overflow-x-auto px-4 pb-2 custom-scroll"></div>
+                <form id="assistant-form" class="flex items-end gap-2 p-3 pt-1">
+                  <button type="button" id="assistant-attach" class="assistant-attach" aria-label="Anexar foto de nota ou recibo" title="Foto de nota ou recibo"><i class="ph-bold ph-camera"></i></button>
+                  <input type="file" id="assistant-photo" accept="image/*" capture="environment" class="hidden" />
+                  <textarea id="assistant-input" rows="1" maxlength="2000" placeholder="Ex: gastei 50 no mercado ontem" aria-label="Mensagem para o assistente" class="flex-1 resize-none bg-slate-900/80 border border-slate-800 rounded-2xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500 transition-all custom-scroll"></textarea>
+                  <button type="submit" class="assistant-send" aria-label="Enviar"><i class="ph-fill ph-paper-plane-tilt"></i></button>
+                </form>
+              </section>
+              <aside class="assistant-side">
+                <section class="glass-card rounded-2xl p-4 animate-slide-up">
+                  <p class="look-label">Modelo da IA</p>
+                  <div id="assistant-models" class="assistant-models" role="radiogroup" aria-label="Modelo da IA"></div>
+                </section>
+                <section class="glass-card rounded-2xl p-4 animate-slide-up">
+                  <p class="look-label"><label for="assistant-effort">Força do raciocínio</label><output id="assistant-effort-out" class="assistant-effort-out"></output></p>
+                  <input type="range" id="assistant-effort" min="0" max="4" step="1" class="assistant-effort" />
+                  <div class="assistant-effort-ticks" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+                  <p id="assistant-effort-hint" class="text-[11px] text-slate-500 mt-2 leading-relaxed"></p>
+                </section>
+                <section class="glass-card rounded-2xl p-4 animate-slide-up hidden lg:block">
+                  <p class="look-label">O que eu faço</p>
+                  <ul class="assistant-caps">
+                    <li><i class="ph-bold ph-arrows-left-right"></i> Lanço gastos e receitas, até com foto da nota</li>
+                    <li><i class="ph-bold ph-receipt"></i> Crio e pago contas, cartões e parcelas</li>
+                    <li><i class="ph-bold ph-target"></i> Metas, orçamentos e recorrências</li>
+                    <li><i class="ph-bold ph-chart-line-up"></i> Compras, vendas e proventos da carteira</li>
+                    <li><i class="ph-bold ph-chat-circle-text"></i> Respondo sobre todo o seu dinheiro</li>
+                  </ul>
+                </section>
+              </aside>
+            </div>
+          </div>
+
           <div id="view-statement" class="view-section hidden space-y-6">
             <section class="glass-card rounded-2xl p-4 sm:p-5 animate-slide-up space-y-4">
               <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
@@ -1851,33 +1902,10 @@
     <nav id="bottom-nav" class="bottom-nav lg:hidden" aria-label="Atalhos">
       <button type="button" data-view="dashboard" class="nav-item-link bottom-item"><i class="ph-bold ph-squares-four"></i><span>Início</span></button>
       <button type="button" data-view="transactions" class="nav-item-link bottom-item"><i class="ph-bold ph-arrows-left-right"></i><span>Transações</span></button>
-      <button type="button" id="bottom-assistant" class="bottom-assistant" aria-label="Abrir o assistente"><i class="ph-fill ph-sparkle"></i></button>
+      <button type="button" id="bottom-assistant" data-view="assistant" class="nav-item-link bottom-assistant" aria-label="Abrir o assistente"><i class="ph-fill ph-sparkle"></i></button>
       <button type="button" data-view="investments" class="nav-item-link bottom-item"><i class="ph-bold ph-chart-line-up"></i><span>Investir</span></button>
       <button type="button" id="bottom-more" class="bottom-item"><i class="ph-bold ph-dots-three-outline"></i><span>Mais</span></button>
     </nav>
-
-    <!-- ============ ASSISTENTE ============ -->
-    <button type="button" id="assistant-fab" class="assistant-fab" aria-label="Abrir o assistente" aria-expanded="false" aria-controls="assistant-panel">
-      <i class="ph-fill ph-sparkle"></i>
-    </button>
-    <div id="assistant-panel" class="assistant-panel hidden" role="dialog" aria-label="Assistente AportFy">
-      <div class="flex items-center gap-3 px-5 pt-5 pb-3">
-        <span class="assistant-avatar"><i class="ph-fill ph-sparkle"></i></span>
-        <div class="min-w-0">
-          <p class="font-bold text-sm">Assistente</p>
-          <p class="text-[11px] text-slate-500">Escreva um gasto, uma receita ou uma pergunta</p>
-        </div>
-        <button type="button" id="assistant-close" class="ml-auto text-slate-500 hover:text-white transition-colors" aria-label="Fechar o assistente"><i class="ph-bold ph-x text-lg"></i></button>
-      </div>
-      <div id="assistant-log" class="assistant-log custom-scroll" aria-live="polite"></div>
-      <div id="assistant-chips" class="flex gap-2 overflow-x-auto px-4 pb-2 custom-scroll"></div>
-      <form id="assistant-form" class="flex items-end gap-2 p-3 pt-1">
-        <button type="button" id="assistant-attach" class="assistant-attach" aria-label="Anexar foto de nota ou recibo" title="Foto de nota ou recibo"><i class="ph-bold ph-camera"></i></button>
-        <input type="file" id="assistant-photo" accept="image/*" capture="environment" class="hidden" />
-        <textarea id="assistant-input" rows="1" maxlength="600" placeholder="Ex: gastei 50 no mercado ontem" aria-label="Mensagem para o assistente" class="flex-1 resize-none bg-slate-900/80 border border-slate-800 rounded-2xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500 transition-all custom-scroll"></textarea>
-        <button type="submit" class="assistant-send" aria-label="Enviar"><i class="ph-fill ph-paper-plane-tilt"></i></button>
-      </form>
-    </div>
 
     <!-- ============ RETROSPECTIVA ============ -->
     <div id="wrapped" class="wrapped hidden" role="dialog" aria-modal="true" aria-label="Retrospectiva do mês">
