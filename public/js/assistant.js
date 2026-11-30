@@ -268,6 +268,8 @@ export function answerQuestion(text, data, today, fmt = (v) => `R$ ${v.toFixed(2
     return `${capitalize(p.label)}: entrou ${fmt(inc)}, saiu ${fmt(exp)}. ${inc - exp >= 0 ? "Sobrou" : "Faltou"} ${fmt(Math.abs(cents(inc - exp)))}.`;
   }
   if (/\b(recebi|ganhei|entrou|receita|recebido)/.test(s)) return `Você recebeu ${fmt(sum("income"))}${about} ${p.label}.`;
+  // Só responde "quanto gastou" se a pergunta for sobre gasto (ou citar algo que existe nos lançamentos).
+  if (!/\b(gast\w*|despes\w*|pague\w*|saiu|sairam|compr\w*|custou|consumi)\b/.test(s) && !(topic && list.length)) return null;
   const exp = list.filter((t) => t.type === "expense");
   const byCat = Object.entries(exp.reduce((acc, t) => ((acc[t.category] = cents((acc[t.category] || 0) + num(t.amount))), acc), {})).sort((a, b) => b[1] - a[1]);
   const detail = !topic && byCat.length ? `\nMais em: ${byCat.slice(0, 3).map(([c, v]) => `${c} (${fmt(v)})`).join(", ")}.` : "";
