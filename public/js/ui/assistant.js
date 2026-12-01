@@ -70,7 +70,16 @@ const store = (key, value) => {
 };
 let mem = load(MEM_KEY, { name: "", notes: [] });
 let ctx = { prev: "", kind: "", tickers: [] }; // última pergunta respondida, de que tipo e quais ativos
-let pendingImage = null; // foto anexada, enviada junto com a próxima mensagem
+let pendingImage = null; // foto ou PDF anexado (data URL), enviado junto com a próxima mensagem
+let pendingName = ""; // nome do PDF anexado
+const MAX_PDF = 2_500_000; // ~3,4 MB em base64: cabe no limite de 4 MB da função
+/** Conversas salvas na conta (lista) e a conversa aberta. */
+let chats = [];
+let chatId = newChatId();
+let lastSaved = "";
+function newChatId() {
+  return `c${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+}
 const pending = new Map(); // id da prévia → ações
 const undos = new Map(); // id → desfazer
 let seq = 0;
@@ -154,8 +163,20 @@ function showActions(items) {
 
 const text2html = (t) => escapeHtml(t).replace(/\n/g, "<br>");
 
-async function handle(text, image = null) {
-  bubble(`${image ? `<img src="${image}" alt="Foto enviada" class="assistant-photo" />` : ""}${text2html(text)}`, "user");
+const isPdf = (data) => String(data || "").startsWith("data:application/pdf");
+const fileChip = (name) => `<span class="assistant-file"><i class="ph-bold ph-file-pdf"></i> ${escapeHtml(name || "documento.pdf")}</span>`;
+
+/** Últimas mensagens em texto, para a IA lembrar do que já foi dito na conversa. */
+function history() {
+  return [...$("assistant-log").children]
+    .filter((m) => !m.querySelector("[data-preview], .assistant-typing"))
+    .slice(-9, -1)
+    .map((m) => ({ who: m.classList.contains("is-user") ? "user" : "bot", text: m.textContent.trim().slice(0, 600) }))
+    .filter((m) => m.text);
+}
+
+async function handle(text, image = null, name = "") {
+  bubble(`${image ? (isPdf(image) ? fileChip(name) : `<img src="${image}" alt="Foto enviada" class="assistant-photo" />`) : ""}${text2html(text)}`, "user");
   const today = localToday();
   if (/^\s*(ajuda|help|como funciona|o que (voce|você) faz)\??\s*$/i.test(text)) return bubble(HELP);
   const said = (answer, kind, tickers = []) => ((ctx = { prev: text, kind, tickers }), bubble(text2html(answer)));
@@ -198,7 +219,7 @@ async function handle(text, image = null) {
     const typing = bubble(`<span class="assistant-typing" aria-label="Pensando"><i></i><i></i><i></i></span><span class="assistant-thinking">${aiKind === "free" ? "IA grátis pensando" : `${m.name} · força ${aiEffort(ai.effort).name.toLowerCase()}`}</span>`);
     let reply = null;
     try {
-      reply = await api.askAI({ text, image, today, categories: categories(), model: m.id, effort: aiEffort(ai.effort).id });
+      reply = await api.askAI({ text, image, today, categories: categories(), model: m.id, effort: aiEffort(ai.effort).id, history: history() });
     } catch (err) {
       reply = { error: err.message };
     }
@@ -212,7 +233,7 @@ async function handle(text, image = null) {
       return;
     }
   }
-  if (image) return bubble("Para ler fotos de notas é preciso ativar a IA do assistente (veja o README).");
+  if (image) return bubble("Para ler fotos e PDFs é preciso ativar a IA do assistente (veja o README).");
   // Modo grátis: entende comandos para o app inteiro e responde com os dados, tudo no aparelho.
   if (/^\s*(oi|ola|olá|bom dia|boa tarde|boa noite|e ai|eae|opa)\b[\s!.?]*$/i.test(text)) return bubble(`Oi${mem.name ? `, ${escapeHtml(mem.name)}` : ""}! Me conte um gasto, uma conta, uma meta ou um investimento, ou pergunte algo sobre seu dinheiro. Digite <b>ajuda</b> para ver exemplos.`);
   if (/^\s*(obrigad[oa]|valeu|vlw|brigad[oa])\b/i.test(text)) return bubble("Por nada! É só chamar.");
@@ -304,25 +325,88 @@ function setAi(changes) {
 }
 
 function greet() {
+  chatId = newChatId();
+  lastSaved = "";
   $("assistant-log").innerHTML = "";
   pending.clear();
   ctx = { prev: "", kind: "", tickers: [] };
   bubble(`Olá${mem.name ? `, ${escapeHtml(mem.name)}` : ""}! ${HELP}`);
 }
 
-/** Conversa salva neste navegador (sem prévias pendentes nem botões de desfazer, que não valem depois de recarregar). */
-function saveChat() {
+/** Tira do HTML salvo o que pode executar código (a conversa volta da conta e vira innerHTML). */
+export function cleanChatHtml(html) {
+  const t = document.createElement("template");
+  t.innerHTML = String(html || "");
+  t.content.querySelectorAll("script, iframe, object, embed, style, link, meta, form").forEach((n) => n.remove());
+  t.content.querySelectorAll("*").forEach((el) =>
+    [...el.attributes].forEach((a) => (/^on/i.test(a.name) || (/^(href|src|xlink:href|action)$/i.test(a.name) && /^\s*(javascript|vbscript|data:(?!image\/))/i.test(a.value))) && el.removeAttribute(a.name))
+  );
+  return t.innerHTML;
+}
+
+/** A conversa aberta, pronta para salvar (sem prévias pendentes, botões de desfazer nem fotos, que pesam). */
+function chatSnapshot() {
   const msgs = [...$("assistant-log").children].filter((m) => !m.querySelector("[data-preview], .assistant-typing")).slice(-60);
-  store(CHAT_KEY, { ctx, html: msgs.map((m) => m.outerHTML.replace(/<button[^>]*data-act="undo"[\s\S]*?<\/button>/g, "")) });
+  const html = msgs.map((m) =>
+    m.outerHTML
+      .replace(/<button[^>]*data-act="undo"[\s\S]*?<\/button>/g, "")
+      .replace(/<img[^>]*class="assistant-photo"[^>]*>/g, '<span class="assistant-file"><i class="ph-bold ph-image"></i> foto</span>')
+  );
+  const first = msgs.find((m) => m.classList.contains("is-user"))?.textContent.trim();
+  return { id: chatId, title: (first || "Conversa").slice(0, 80), html, ctx };
+}
+
+/** Salva neste navegador e, se já tiver pergunta, na conta (aparece em qualquer aparelho). */
+function saveChat() {
+  const snap = chatSnapshot();
+  store(CHAT_KEY, snap);
+  if (!api.chats || !snap.html.some((h) => h.includes("is-user"))) return;
+  const sig = snap.html.join("");
+  if (sig === lastSaved) return;
+  lastSaved = sig;
+  Promise.resolve(api.chats.save(chatId, { title: snap.title, html: snap.html, ctx: snap.ctx, updatedAt: Date.now() })).catch(() => (lastSaved = ""));
+}
+
+function showChat(saved) {
+  chatId = saved.id || newChatId();
+  lastSaved = (saved.html || []).join("");
+  pending.clear();
+  $("assistant-log").innerHTML = cleanChatHtml((saved.html || []).join(""));
+  ctx = { prev: "", kind: "", tickers: [], ...saved.ctx };
+  requestAnimationFrame(() => ($("assistant-log").scrollTop = 1e9));
+  renderChats();
 }
 
 function restoreChat() {
   const saved = load(CHAT_KEY, null);
   if (!saved?.html?.length) return false;
-  $("assistant-log").innerHTML = saved.html.join("");
-  ctx = { prev: "", kind: "", tickers: [], ...saved.ctx };
-  requestAnimationFrame(() => ($("assistant-log").scrollTop = 1e9));
+  showChat(saved);
   return true;
+}
+
+/** Lista de conversas salvas na conta (aba do assistente). */
+function renderChats() {
+  const box = $("assistant-chats");
+  if (!box) return;
+  box.closest("section").classList.toggle("hidden", !api.chats);
+  const when = (t) => new Date(t || 0).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+  box.innerHTML = chats.length
+    ? chats
+        .slice(0, 50)
+        .map(
+          (c) => `<div class="assistant-chat-item${c.id === chatId ? " is-active" : ""}">
+        <button type="button" class="assistant-chat-open" data-chat-open="${escapeHtml(c.id)}"><b>${escapeHtml(c.title || "Conversa")}</b><span>${when(c.updatedAt)}</span></button>
+        <button type="button" class="assistant-chat-del" data-chat-del="${escapeHtml(c.id)}" aria-label="Apagar conversa" title="Apagar conversa"><i class="ph-bold ph-trash"></i></button>
+      </div>`
+        )
+        .join("")
+    : `<p class="text-[11px] text-slate-500 leading-relaxed">Suas conversas ficam salvas aqui, na sua conta, e aparecem em qualquer aparelho.</p>`;
+}
+
+/** Conversas salvas na conta (chamado pela escuta do Firestore). */
+export function setChats(list) {
+  chats = Array.isArray(list) ? list : [];
+  renderChats();
 }
 
 /** @param {{getData:()=>Object, runActions:(list:Array)=>Promise<{done:number, errors:string[], undo:Function}>, askAI:Function}} handlers */
@@ -335,6 +419,19 @@ export function bindAssistant(handlers) {
   new MutationObserver(() => (clearTimeout(saving), (saving = setTimeout(saveChat, 300)))).observe($("assistant-log"), { childList: true, subtree: true });
   addEventListener("pagehide", saveChat);
   renderAiPicker();
+  renderChats();
+  $("assistant-chats")?.addEventListener("click", (e) => {
+    const open = e.target.closest("[data-chat-open]")?.dataset.chatOpen;
+    const del = e.target.closest("[data-chat-del]")?.dataset.chatDel;
+    if (open && open !== chatId) {
+      const c = chats.find((x) => x.id === open);
+      if (c) (saveChat(), showChat(c), store(CHAT_KEY, chatSnapshot()));
+    }
+    if (del && confirm("Apagar esta conversa? Não dá para desfazer.")) {
+      Promise.resolve(api.chats?.remove(del)).catch(() => {});
+      if (del === chatId) greet();
+    }
+  });
   // Qual IA está ligada no servidor (Claude, grátis ou nenhuma).
   api.aiKind?.().then((kind) => {
     if (kind === undefined) return;
@@ -342,7 +439,7 @@ export function bindAssistant(handlers) {
     aiAvailable = Boolean(kind);
     renderStatus();
   }).catch(() => {});
-  $("assistant-new").addEventListener("click", () => (greet(), input.focus()));
+  $("assistant-new").addEventListener("click", () => (saveChat(), greet(), renderChats(), input.focus()));
   $("assistant-models").addEventListener("click", (e) => {
     const id = e.target.closest("[data-ai-model]")?.dataset.aiModel;
     if (id) setAi({ model: id });
@@ -368,11 +465,13 @@ export function bindAssistant(handlers) {
     const text = input.value.trim();
     if (!text && !pendingImage) return;
     const image = pendingImage;
+    const name = pendingName;
     pendingImage = null;
+    pendingName = "";
     $("assistant-attach").classList.remove("has-photo");
     input.value = "";
     autosize();
-    handle(text, image);
+    handle(text, image, name);
   });
   $("assistant-attach").addEventListener("click", () => $("assistant-photo").click());
   $("assistant-photo").addEventListener("change", async (e) => {
@@ -380,12 +479,24 @@ export function bindAssistant(handlers) {
     e.target.value = "";
     if (!file) return;
     try {
-      pendingImage = await imageToDataUrl(file, 1600, 1_500_000);
+      if (file.type === "application/pdf") {
+        if (file.size > MAX_PDF) return bubble("Esse PDF é grande demais (máximo 2,5 MB). Tente um com menos páginas.");
+        pendingImage = await new Promise((ok, fail) => {
+          const r = new FileReader();
+          r.onload = () => ok(r.result);
+          r.onerror = fail;
+          r.readAsDataURL(file);
+        });
+        pendingName = file.name;
+      } else {
+        pendingImage = await imageToDataUrl(file, 1600, 1_500_000);
+        pendingName = "";
+      }
       $("assistant-attach").classList.add("has-photo");
-      input.placeholder = "Foto anexada. Escreva algo ou envie";
+      input.placeholder = `${pendingName ? "PDF" : "Foto"} anexado. Escreva algo ou envie`;
       input.focus();
     } catch {
-      bubble("Não consegui abrir essa imagem.");
+      bubble("Não consegui abrir esse arquivo.");
     }
   });
 

@@ -161,14 +161,21 @@ export default async function handler(req, res) {
     return res.status(401).json({ error: "Faça login de novo." });
   }
 
-  const { text = "", image = null, today, categories = [], context = "", model: modelId, effort: effortId } = req.body || {};
+  const { text = "", image = null, today, categories = [], context = "", history = [], model: modelId, effort: effortId } = req.body || {};
   const model = aiModel(modelId);
   const effort = aiEffort(effortId).id;
   if (!String(text).trim() && !image) return res.status(400).json({ error: "Mensagem vazia." });
   if (!(await withinLimit(uid))) return res.status(429).json({ error: `Limite de ${DAILY_LIMIT} mensagens por dia atingido.` });
 
-  const img = typeof image === "string" && image.match(/^data:(image\/(?:jpeg|png|webp));base64,(.+)$/);
-  const prompt = `Hoje: ${today}\nCategorias permitidas: ${categories.join(", ")}\n\n=== DADOS DO USUÁRIO ===\n${String(context).slice(0, 80000)}\n\n=== MENSAGEM DO USUÁRIO ===\n${String(text).slice(0, 2000) || "(veja a imagem)"}`;
+  // Anexo: foto (jpeg/png/webp) ou PDF (extrato, nota, fatura).
+  const img = typeof image === "string" && image.match(/^data:(image\/(?:jpeg|png|webp)|application\/pdf);base64,(.+)$/);
+  const isPdf = img && img[1] === "application/pdf";
+  // O que já foi dito nesta conversa (para a IA entender "e no mês passado?", "e esse?").
+  const past = (Array.isArray(history) ? history : [])
+    .slice(-8)
+    .map((m) => `${m?.who === "user" ? "Usuário" : "Assistente"}: ${String(m?.text || "").slice(0, 600)}`)
+    .join("\n");
+  const prompt = `Hoje: ${today}\nCategorias permitidas: ${categories.join(", ")}\n\n=== DADOS DO USUÁRIO ===\n${String(context).slice(0, 80000)}${past ? `\n\n=== CONVERSA ATÉ AGORA ===\n${past}` : ""}\n\n=== MENSAGEM DO USUÁRIO ===\n${String(text).slice(0, 2000) || (isPdf ? "(veja o PDF)" : "(veja a imagem)")}`;
 
   // IA grátis (Gemini, com Groq de reserva).
   if (provider === "free") {
@@ -184,7 +191,7 @@ export default async function handler(req, res) {
   }
 
   const content = [];
-  if (img) content.push({ type: "image", source: { type: "base64", media_type: img[1], data: img[2] } });
+  if (img) content.push(isPdf ? { type: "document", source: { type: "base64", media_type: "application/pdf", data: img[2] } } : { type: "image", source: { type: "base64", media_type: img[1], data: img[2] } });
   content.push({ type: "text", text: prompt });
 
   try {

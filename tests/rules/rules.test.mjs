@@ -259,6 +259,15 @@ describe("contas, cartões e notificações", () => {
     await assertFails(setDoc(doc(as(OWNER), "couples", OWNER, "watchlist", "MXRF11"), { ticker: "MXRF11", kind: "fiis" }));
   });
 
+  it("conversas do assistente só no espaço pessoal do dono, com formato válido", async () => {
+    const chat = { title: "Carteira", html: ["<div>oi</div>"], ctx: { prev: "", kind: "" }, updatedAt: 1 };
+    await assertSucceeds(setDoc(col(STRANGER, "chats", "c1"), chat));
+    await assertFails(setDoc(col(STRANGER, "chats", "c2"), { ...chat, html: Array.from({ length: 81 }, () => "x") }));
+    await assertFails(setDoc(col(STRANGER, "chats", "c3"), { ...chat, extra: 1 }));
+    await assertFails(setDoc(doc(as(OTHER), "users", STRANGER, "chats", "c1"), chat));
+    await assertFails(setDoc(doc(as(OWNER), "couples", OWNER, "chats", "c1"), chat));
+  });
+
   it("o casal usa as mesmas validações nas contas", async () => {
     const bill = { description: "Aluguel", amount: 1900, dueDate: "2026-11-05", category: "Moradia", paid: false };
     await assertSucceeds(setDoc(doc(as(PARTNER), "couples", OWNER, "bills", "b1"), bill));

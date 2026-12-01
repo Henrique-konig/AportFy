@@ -207,6 +207,28 @@ test.describe("assistente com IA (simulada) em todo o app", () => {
     await shot(page, "ia-gratis");
   });
 
+  test("conversas ficam salvas na conta, reabrem e apagam; o assistente aceita PDF", async ({ page }) => {
+    await openApp(page, { seed: { ...seed, [`users/${UID}/goals/g1`]: { name: "Viagem", targetAmount: 5000, currentAmount: 1200 } } });
+    await page.locator(".nav-item[data-view=\"assistant\"]").click();
+    await expect(page.locator("#assistant-photo")).toHaveAttribute("accept", /application\/pdf/);
+    await page.fill("#assistant-input", "como estão minhas metas?");
+    await page.keyboard.press("Enter");
+    await expect(page.locator(".assistant-msg.is-bot").last()).toContainText("Viagem");
+    const chats = () => readCollection(page, `users/${UID}/chats`);
+    await expect.poll(async () => (await chats()).map((c) => c.title)).toEqual(["como estão minhas metas?"]);
+    await expect(page.locator(".assistant-chat-item")).toHaveCount(1);
+
+    await page.locator("#assistant-new").click();
+    await expect(page.locator(".assistant-msg.is-user")).toHaveCount(0);
+    await page.locator("[data-chat-open]").first().click();
+    await expect(page.locator(".assistant-msg.is-bot").last()).toContainText("Viagem");
+
+    page.once("dialog", (d) => d.accept());
+    await page.locator("[data-chat-del]").first().click();
+    await expect.poll(async () => (await chats()).length).toBe(0);
+    await expect(page.locator(".assistant-chat-item")).toHaveCount(0);
+  });
+
   test("sem IA, responde sobre metas e contas com os dados do app", async ({ page }) => {
     await openApp(page, { seed: { ...seed, [`users/${UID}/goals/g1`]: { name: "Viagem", targetAmount: 5000, currentAmount: 1200 } } });
     await page.locator(".nav-item[data-view=\"assistant\"]").click();

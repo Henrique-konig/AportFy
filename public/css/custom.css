@@ -1837,3 +1837,16 @@ html.theme-light .assistant-caps { color: #52525b; }
 html.theme-light .day-dialog { color: #18181b; background: radial-gradient(120% 70% at 0% 0%, rgb(var(--accent-500) / .12), transparent 60%), #fff; }
 html.theme-light .day-item { background: #f4f4f5; border-color: #e4e4e7; }
 html.theme-light .day-dialog-close { background: #f4f4f5; color: #52525b; }
+
+/* Assistente: conversas salvas na conta e anexo em PDF */
+.assistant-chats { display: flex; flex-direction: column; gap: 6px; max-height: 300px; overflow-y: auto; }
+.assistant-chat-item { display: flex; align-items: center; gap: 6px; padding: 8px 10px; border-radius: 12px; background: rgb(24 24 27 / .6); border: 1px solid rgb(39 39 42); transition: border-color .15s; }
+.assistant-chat-item:hover { border-color: rgb(var(--spot-rgb) / .45); }
+.assistant-chat-item.is-active { border-color: rgb(var(--spot-rgb)); background: rgb(var(--spot-rgb) / .08); }
+.assistant-chat-open { flex: 1; min-width: 0; text-align: left; }
+.assistant-chat-open b { display: block; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.assistant-chat-open span { display: block; font-size: 10px; color: #71717a; }
+.assistant-chat-del { color: #71717a; padding: 4px; border-radius: 8px; transition: color .15s; }
+.assistant-chat-del:hover { color: #f87171; }
+.assistant-file { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; padding: 6px 10px; margin-bottom: 6px; border-radius: 10px; background: rgb(0 0 0 / .2); }
+html.theme-light .assistant-chat-item { background: #fff; border-color: #e4e4e7; }

@@ -8,6 +8,7 @@ import { addMonthsToDate, invoicePaymentTransactions, splitInstallments } from "
 import { addBills, addToCollection, listenToCollection, listenToSettingsDoc, payBill, payInvoice, unpayBill, unpayInvoice, updateInCollection } from "../db.js";
 import { activeSpaceId, gate, session } from "./session.js";
 import { subscribeWatchlist } from "./watchlist.js";
+import { subscribeChats } from "./chats.js";
 
 let extraUnsubscribes = []; // contas, cartões, compras, faturas e reserva
 
@@ -41,6 +42,7 @@ export function subscribeExtras(id) {
     watch("cardInvoices", (docs) => (ui.renderBillsData({ invoices: (session.latestCardInvoices = docs) }), ui.renderInsights({ cardInvoices: docs }))),
     listenToSettingsDoc(mode, id, "reserve", (reserve) => ui.setPlanningData({ reserve })),
     subscribeWatchlist(),
+    subscribeChats(ui.setChats),
   ];
 }
 
