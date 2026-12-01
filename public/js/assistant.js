@@ -5,6 +5,7 @@
 //  - answerQuestion: "quanto gastei com mercado esse mês?" → resposta com os números do app
 // =========================================================
 
+import { answerPortfolio } from "./assistant-portfolio.js";
 import { projectNextMonth, shiftMonth } from "./calc.js";
 import { detectSubscriptions, guessCategory, monthlyScore, norm, rule503020, scoreLabel, spendingAnomalies } from "./insights.js";
 
@@ -183,6 +184,8 @@ function answerAbout(s, data, today, fmt) {
   const tx = data.transactions || [];
   const month = today.slice(0, 7);
   const monthName = (m) => new Date(`${m}-15T12:00:00`).toLocaleDateString("pt-BR", { month: "long" });
+  const portfolio = answerPortfolio(s, data, today, fmt);
+  if (portfolio) return portfolio;
   if (/\b(score|nota)\b/.test(s)) {
     const sc = monthlyScore(tx, month);
     if (!sc) return "Ainda não há lançamentos neste mês para calcular o score.";
@@ -207,15 +210,6 @@ function answerAbout(s, data, today, fmt) {
     if (sub) tips.push(`• Revise a assinatura ${sub.name}: ${fmt(sub.yearly)} por ano.`);
     if (r5.income && r5.pct.savings < 0.2) tips.push(`• Tente guardar 20% da renda: ${fmt(cents(r5.income * 0.2))} por mês.`);
     return tips.length ? `Onde dá para economizar:\n${tips.join("\n")}` : "Seus gastos estão dentro do padrão este mês. Continue assim!";
-  }
-  if (/\b(carteira|investiment|investi|acoes|fiis?|patrimonio)/.test(s) && data.investments) {
-    const inv = data.investments;
-    if (!inv.length) return "Você ainda não tem investimentos cadastrados.";
-    const value = (i) => num(i.quantity) * (num(i.currentPrice) || num(i.avgPrice));
-    const cost = cents(inv.reduce((a, i) => a + num(i.quantity) * num(i.avgPrice), 0));
-    const total = cents(inv.reduce((a, i) => a + value(i), 0));
-    const top = [...inv].sort((a, b) => value(b) - value(a)).slice(0, 3).map((i) => `${i.ticker}: ${fmt(value(i))}`);
-    return `Carteira: ${fmt(total)} (investido ${fmt(cost)}, resultado ${fmt(cents(total - cost))}, ${cost ? pct((total - cost) / cost) : "0%"}).\nMaiores posições: ${top.join(", ")}.`;
   }
   if (/\bmetas?\b/.test(s) && data.goals) {
     return list(data.goals.map((g) => `• ${g.name}: ${fmt(num(g.currentAmount))} de ${fmt(num(g.targetAmount))} (${num(g.targetAmount) ? pct(num(g.currentAmount) / num(g.targetAmount)) : "—"}${num(g.targetAmount) > num(g.currentAmount) ? `, faltam ${fmt(cents(num(g.targetAmount) - num(g.currentAmount)))}` : ", concluída"})${g.deadline ? ` até ${br(g.deadline)}` : ""}`), "Você ainda não tem metas.");

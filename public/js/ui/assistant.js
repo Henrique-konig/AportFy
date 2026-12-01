@@ -19,6 +19,9 @@ const EXAMPLES = [
   "Hoje recebi meu salário de 1500 reais",
   "Quanto está a cota do MXRF11?",
   "Quanto rendeu minha carteira?",
+  "Me dê recomendações para minha carteira",
+  "Onde aportar 1000 reais na carteira?",
+  "Qual minha renda passiva?",
   "Qual a Selic hoje?",
   "Quais contas vencem esta semana?",
   "Como estão minhas metas?",
@@ -33,7 +36,7 @@ const EXAMPLES = [
 ];
 const HELP = `Eu cuido do app inteiro: transações, contas, cartões, metas, orçamentos, recorrências e investimentos. Conte o que aconteceu ou pergunte. Antes de salvar eu mostro tudo para você conferir.<br><br>
 <b>Lançar e criar</b><br>• gastei 35,90 no uber hoje<br>• comprei um celular de 2400 em 12x no Nubank<br>• conta de internet de 120 todo dia 10 · paguei a conta de luz<br>• novo cartão Inter limite 3000 fecha dia 3 vence dia 10<br>• criar meta Viagem de 5000 até dezembro · coloca 200 na meta Viagem<br>• orçamento de 800 para alimentação<br>• recebo salário de 3000 todo dia 5<br>• comprei 5 PETR4 a 38 ontem · vendi 10 MXRF11 a 10,80<br>• recebi 35 de dividendos de MXRF11<br><br>
-<b>Perguntar</b><br>• quanto está a cota do MXRF11? · compare PETR4 e VALE3 · preço do bitcoin<br>• qual a Selic? · como está o mercado hoje? · taxas do Tesouro<br>• quanto gastei com mercado esse mês? · qual meu saldo?<br>• como estão minhas metas? · quais contas vencem?<br>• qual meu score? · minhas assinaturas<br>• previsão do mês que vem · dicas para economizar<br>• e no mês passado? · e o dividend yield dele? (eu lembro do assunto)<br><br>
+<b>Perguntar</b><br>• quanto está a cota do MXRF11? · compare PETR4 e VALE3 · preço do bitcoin<br>• qual a Selic? · como está o mercado hoje? · taxas do Tesouro<br>• quanto gastei com mercado esse mês? · qual meu saldo?<br>• como estão minhas metas? · quais contas vencem?<br>• recomendações para minha carteira · onde aportar 1000? · piores ativos · minha renda passiva · alocação · risco<br>• qual meu score? · minhas assinaturas<br>• previsão do mês que vem · dicas para economizar<br>• e no mês passado? · e o dividend yield dele? (eu lembro do assunto)<br><br>
 <b>Saber e calcular</b><br>• o que é CDI? · diferença entre CDB e LCI · como funciona o come-cotas?<br>• quanto rende 10 mil no CDI em 2 anos? · se eu investir 500 por mês por 10 anos a 10% ao ano<br>• quanto preciso guardar por mês para juntar 20 mil em 3 anos? · 15% de 2400<br>• quem foi Santos Dumont? (Wikipédia)<br><br>
 <b>Memória</b><br>• meu nome é Ana · lembre que o aluguel vence dia 5 · o que você lembra?`;
 
