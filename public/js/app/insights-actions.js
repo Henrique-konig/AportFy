@@ -67,11 +67,15 @@ async function askAI(msg) {
   return res.ok ? data : { error: data.error || "A IA não respondeu." };
 }
 
+/** Qual IA o servidor tem: "claude", "free" ou null (nenhuma). undefined = não deu para saber. */
+const aiKind = () => fetch("/api/assistente").then((r) => (r.ok ? r.json().then((d) => ("ai" in d ? d.ai : undefined)) : undefined), () => undefined);
+
 export function bindInsightsActions() {
   ui.bindInsights();
   ui.bindWrapped();
   ui.bindAssistant({
     askAI,
+    aiKind,
     getData: assistantData,
     runActions: runAssistantActions,
     market: MARKET,
