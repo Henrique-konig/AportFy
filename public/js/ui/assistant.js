@@ -163,23 +163,69 @@ function showActions(items) {
 
 const text2html = (t) => escapeHtml(t).replace(/\n/g, "<br>");
 
+/** Markdown leve e seguro (escapa tudo antes): **negrito**, `código`, títulos, listas com -, *, • ou 1. */
+export function md(t) {
+  const inline = (s) => escapeHtml(s).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/`([^`\n]+)`/g, "<code>$1</code>");
+  const out = [];
+  let list = null;
+  for (const raw of String(t ?? "").split("\n")) {
+    const line = raw.trimEnd();
+    const ul = line.match(/^\s*[-*•]\s+(.*)$/);
+    const ol = line.match(/^\s*\d+[.)]\s+(.*)$/);
+    const kind = ul ? "ul" : ol ? "ol" : null;
+    if (list && list !== kind) out.push(`</${list}>`), (list = null);
+    if (kind) {
+      if (!list) out.push(`<${kind}>`), (list = kind);
+      out.push(`<li>${inline((ul || ol)[1])}</li>`);
+      continue;
+    }
+    const h = line.match(/^#{1,4}\s+(.*)$/);
+    if (h) out.push(`<p class="md-h">${inline(h[1])}</p>`);
+    else if (!line.trim()) out.push(`<div class="md-gap"></div>`);
+    else out.push(`<p>${inline(line)}</p>`);
+  }
+  if (list) out.push(`</${list}>`);
+  return out.join("").replace(/^(<div class="md-gap"><\/div>)+|(<div class="md-gap"><\/div>)+$/g, "");
+}
+
+/** Sugestões da tela inicial (ícone, título, pergunta). */
+const STARTERS = [
+  ["ph-chart-pie-slice", "Analisar minha carteira", "Me dê recomendações para minha carteira"],
+  ["ph-coins", "Onde aportar", "Onde aportar 1000 reais na carteira?"],
+  ["ph-receipt", "Lançar um gasto", "Gastei 50 no mercado hoje"],
+  ["ph-calendar-check", "Contas da semana", "Quais contas vencem esta semana?"],
+  ["ph-trend-up", "Previsão do mês", "Qual a previsão do mês que vem?"],
+  ["ph-lightbulb", "Dicas para economizar", "Me dá dicas para economizar"],
+];
+
+function welcomeHtml() {
+  const hour = new Date().getHours();
+  const hi = hour < 12 ? "Bom dia" : hour < 18 ? "Boa tarde" : "Boa noite";
+  return `<div class="assistant-welcome-badge"><i class="ph-fill ph-sparkle"></i></div>
+    <h2>${hi}${mem.name ? `, ${escapeHtml(mem.name)}` : ""}! Como posso ajudar?</h2>
+    <p>Pergunte qualquer coisa sobre o seu dinheiro ou peça para eu lançar, criar e organizar. Eu mostro tudo antes de salvar.</p>
+    <div class="assistant-starters">${STARTERS.map(([icon, title, q]) => `<button type="button" class="assistant-starter" data-ask="${escapeHtml(q)}"><i class="ph-bold ${icon}"></i><span><b>${title}</b><small>${escapeHtml(q)}</small></span></button>`).join("")}</div>
+    <p class="assistant-welcome-foot">Digite <b>ajuda</b> para ver tudo o que eu sei fazer · anexe foto ou PDF pelo clipe</p>`;
+}
+
 const isPdf = (data) => String(data || "").startsWith("data:application/pdf");
 const fileChip = (name) => `<span class="assistant-file"><i class="ph-bold ph-file-pdf"></i> ${escapeHtml(name || "documento.pdf")}</span>`;
 
 /** Últimas mensagens em texto, para a IA lembrar do que já foi dito na conversa. */
 function history() {
   return [...$("assistant-log").children]
-    .filter((m) => !m.querySelector("[data-preview], .assistant-typing"))
+    .filter((m) => m.classList.contains("assistant-msg") && !m.querySelector("[data-preview], .assistant-typing"))
     .slice(-9, -1)
     .map((m) => ({ who: m.classList.contains("is-user") ? "user" : "bot", text: m.textContent.trim().slice(0, 600) }))
     .filter((m) => m.text);
 }
 
 async function handle(text, image = null, name = "") {
+  $("assistant-log").querySelector(".assistant-welcome")?.remove();
   bubble(`${image ? (isPdf(image) ? fileChip(name) : `<img src="${image}" alt="Foto enviada" class="assistant-photo" />`) : ""}${text2html(text)}`, "user");
   const today = localToday();
   if (/^\s*(ajuda|help|como funciona|o que (voce|você) faz)\??\s*$/i.test(text)) return bubble(HELP);
-  const said = (answer, kind, tickers = []) => ((ctx = { prev: text, kind, tickers }), bubble(text2html(answer)));
+  const said = (answer, kind, tickers = []) => ((ctx = { prev: text, kind, tickers }), bubble(md(answer)));
   const typing = (label) => bubble(`<span class="assistant-typing" aria-label="Consultando"><i></i><i></i><i></i></span><span class="assistant-thinking">${label}</span>`);
 
   if (!image) {
@@ -227,7 +273,7 @@ async function handle(text, image = null, name = "") {
     if (reply === null) (aiAvailable = false), renderStatus(); // não configurada: nem tenta de novo nesta visita
     else if (reply.error) bubble(`<span class="text-slate-400">${escapeHtml(reply.error)} Usando o modo offline.</span>`);
     else {
-      if (reply.answer) bubble(text2html(reply.answer));
+      if (reply.answer) bubble(md(reply.answer));
       if (reply.actions?.length) showActions(reply.actions);
       else if (!reply.answer) bubble("Não entendi. Pode detalhar?");
       return;
@@ -252,7 +298,7 @@ async function handle(text, image = null, name = "") {
     const t = typing("procurando na Wikipédia");
     const wiki = await askWikipedia(topic).catch(() => null);
     t.remove();
-    if (wiki) return (ctx = { prev: text, kind: "wiki", tickers: [] }), bubble(`${text2html(wiki.extract)}<br><a href="${escapeHtml(wiki.url)}" target="_blank" rel="noopener" class="text-[11px] text-slate-400 underline">Fonte: Wikipédia · ${escapeHtml(wiki.title)}</a>`);
+    if (wiki) return (ctx = { prev: text, kind: "wiki", tickers: [] }), bubble(`${md(wiki.extract)}<a href="${escapeHtml(wiki.url)}" target="_blank" rel="noopener" class="text-[11px] text-slate-400 underline">Fonte: Wikipédia · ${escapeHtml(wiki.title)}</a>`);
   }
   bubble(`Não entendi. Tente <b>"gastei 50 no mercado hoje"</b>, <b>"conta de luz de 180 todo dia 10"</b> ou pergunte <b>"como estão minhas metas?"</b>. Digite <b>ajuda</b> para mais exemplos.`);
 }
@@ -330,7 +376,23 @@ function greet() {
   $("assistant-log").innerHTML = "";
   pending.clear();
   ctx = { prev: "", kind: "", tickers: [] };
-  bubble(`Olá${mem.name ? `, ${escapeHtml(mem.name)}` : ""}! ${HELP}`);
+  const w = document.createElement("div");
+  w.className = "assistant-welcome";
+  w.innerHTML = welcomeHtml();
+  $("assistant-log").appendChild(w);
+  updateJump();
+}
+
+/** Botão "ir para o fim" aparece quando a conversa foi rolada para cima. */
+function updateJump() {
+  const log = $("assistant-log");
+  $("assistant-jump")?.classList.toggle("is-on", log.scrollHeight - log.scrollTop - log.clientHeight > 160);
+}
+
+/** Celular: a lateral (conversas, IA) vira uma gaveta. */
+function toggleSide(open) {
+  document.querySelector(".assistant-side")?.classList.toggle("is-open", open);
+  $("assistant-side-backdrop")?.classList.toggle("is-on", open);
 }
 
 /** Tira do HTML salvo o que pode executar código (a conversa volta da conta e vira innerHTML). */
@@ -346,7 +408,7 @@ export function cleanChatHtml(html) {
 
 /** A conversa aberta, pronta para salvar (sem prévias pendentes, botões de desfazer nem fotos, que pesam). */
 function chatSnapshot() {
-  const msgs = [...$("assistant-log").children].filter((m) => !m.querySelector("[data-preview], .assistant-typing")).slice(-60);
+  const msgs = [...$("assistant-log").children].filter((m) => m.classList.contains("assistant-msg") && !m.querySelector("[data-preview], .assistant-typing")).slice(-60);
   const html = msgs.map((m) =>
     m.outerHTML
       .replace(/<button[^>]*data-act="undo"[\s\S]*?<\/button>/g, "")
@@ -425,7 +487,7 @@ export function bindAssistant(handlers) {
     const del = e.target.closest("[data-chat-del]")?.dataset.chatDel;
     if (open && open !== chatId) {
       const c = chats.find((x) => x.id === open);
-      if (c) (saveChat(), showChat(c), store(CHAT_KEY, chatSnapshot()));
+      if (c) (saveChat(), showChat(c), store(CHAT_KEY, chatSnapshot()), toggleSide(false));
     }
     if (del && confirm("Apagar esta conversa? Não dá para desfazer.")) {
       Promise.resolve(api.chats?.remove(del)).catch(() => {});
@@ -439,7 +501,25 @@ export function bindAssistant(handlers) {
     aiAvailable = Boolean(kind);
     renderStatus();
   }).catch(() => {});
-  $("assistant-new").addEventListener("click", () => (saveChat(), greet(), renderChats(), input.focus()));
+  $("assistant-new").addEventListener("click", () => (saveChat(), greet(), renderChats(), toggleSide(false), input.focus()));
+  // No celular a gaveta mora no <body>: dentro da página animada ela ficaria presa atrás da barra inferior.
+  const side = document.querySelector(".assistant-side");
+  const backdrop = $("assistant-side-backdrop");
+  const page = side?.parentElement;
+  const mobile = matchMedia("(max-width: 1023px)");
+  const placeSide = () => {
+    if (!side || !page) return;
+    toggleSide(false);
+    if (mobile.matches) document.body.append(backdrop, side);
+    else page.append(backdrop, side);
+  };
+  placeSide();
+  mobile.addEventListener?.("change", placeSide);
+  document.querySelectorAll("[data-view]").forEach((b) => b.addEventListener("click", () => toggleSide(false)));
+  $("assistant-side-toggle")?.addEventListener("click", () => toggleSide(!side?.classList.contains("is-open")));
+  $("assistant-side-backdrop")?.addEventListener("click", () => toggleSide(false));
+  $("assistant-log").addEventListener("scroll", updateJump, { passive: true });
+  $("assistant-jump")?.addEventListener("click", () => $("assistant-log").scrollTo({ top: 1e9, behavior: "smooth" }));
   $("assistant-models").addEventListener("click", (e) => {
     const id = e.target.closest("[data-ai-model]")?.dataset.aiModel;
     if (id) setAi({ model: id });
@@ -501,6 +581,10 @@ export function bindAssistant(handlers) {
   });
 
   const log = $("assistant-log");
+  log.addEventListener("click", (e) => {
+    const ask = e.target.closest("[data-ask]")?.dataset.ask;
+    if (ask) (input.value = ask), $("assistant-form").requestSubmit();
+  });
   log.addEventListener("click", async (e) => {
     const btn = e.target.closest("[data-act]");
     if (!btn) return;

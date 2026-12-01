@@ -614,6 +614,8 @@ export function setActiveView(view) {
     section.classList.toggle("hidden", section.id !== `view-${view}`);
   });
   document.querySelectorAll("#bottom-nav [data-view]").forEach((b) => b.classList.toggle("is-active", b.dataset.view === view));
+  // Assistente ocupa a tela exata (sem rolar a página): só a conversa rola por dentro.
+  document.getElementById("main-content")?.classList.toggle("is-chat-view", view === "assistant");
 
   const meta = VIEW_META[view] || VIEW_META.dashboard;
   el.pageTitle.textContent = meta.title;
