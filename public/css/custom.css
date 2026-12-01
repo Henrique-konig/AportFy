@@ -1760,58 +1760,10 @@ html.theme-light .ir-table td.ir-text { color: #52525b; }
 html.theme-light .border-slate-800\/70, html.theme-light .border-slate-800\/60 { border-color: #e4e4e7; }
 .assistant-kind { width: 32px; height: 32px; flex-shrink: 0; border-radius: 10px; display: grid; place-items: center; font-size: 16px; color: rgb(var(--spot-rgb)); background: rgb(var(--spot-rgb) / .12); }
 
-/* ===== Fundos animados (wallpapers "fx-"): camadas .fx1-3 dentro de #app-wallpaper ===== */
-#app-wallpaper .fx { position: absolute; display: none; pointer-events: none; will-change: transform, opacity; }
-html[data-wallpaper^="fx-"] #app-wallpaper .fx { display: block; }
-/* Aurora viva e Lava: bolhas de luz passeando */
-html[data-wallpaper="fx-aurora"] .fx { width: 70vmax; height: 70vmax; border-radius: 50%; mix-blend-mode: screen; }
-html[data-wallpaper="fx-aurora"] .fx1 { left: -20vmax; top: -25vmax; background: radial-gradient(closest-side, rgb(var(--accent-500) / .55), transparent); animation: fxOrbitA 22s ease-in-out infinite alternate; }
-html[data-wallpaper="fx-aurora"] .fx2 { right: -25vmax; top: -10vmax; background: radial-gradient(closest-side, rgb(34 211 238 / .45), transparent); animation: fxOrbitB 27s ease-in-out infinite alternate; }
-html[data-wallpaper="fx-aurora"] .fx3 { left: 10vw; bottom: -35vmax; background: radial-gradient(closest-side, rgb(168 85 247 / .5), transparent); animation: fxOrbitC 31s ease-in-out infinite alternate; }
-html[data-wallpaper="fx-lava"] .fx { width: 45vmax; height: 45vmax; border-radius: 50%; mix-blend-mode: screen; bottom: -45vmax; }
-html[data-wallpaper="fx-lava"] .fx1 { left: 5vw; background: radial-gradient(closest-side, rgb(249 115 22 / .8), transparent); animation: fxRise 16s ease-in-out infinite; }
-html[data-wallpaper="fx-lava"] .fx2 { left: 45vw; background: radial-gradient(closest-side, rgb(225 29 72 / .75), transparent); animation: fxRise 21s ease-in-out -7s infinite; }
-html[data-wallpaper="fx-lava"] .fx3 { left: 70vw; background: radial-gradient(closest-side, rgb(236 72 153 / .6), transparent); animation: fxRise 25s ease-in-out -14s infinite; }
-@keyframes fxOrbitA { 0% { transform: translate3d(0, 0, 0) scale(1); } 50% { transform: translate3d(30vw, 20vh, 0) scale(1.2); } 100% { transform: translate3d(12vw, 45vh, 0) scale(.9); } }
-@keyframes fxOrbitB { 0% { transform: translate3d(0, 0, 0) scale(1.1); } 50% { transform: translate3d(-35vw, 30vh, 0) scale(.85); } 100% { transform: translate3d(-15vw, 5vh, 0) scale(1.25); } }
-@keyframes fxOrbitC { 0% { transform: translate3d(0, 0, 0) scale(.9); } 50% { transform: translate3d(35vw, -30vh, 0) scale(1.15); } 100% { transform: translate3d(-10vw, -15vh, 0) scale(1); } }
-@keyframes fxRise { 0% { transform: translate3d(0, 0, 0) scale(.8); } 50% { transform: translate3d(8vw, -95vh, 0) scale(1.15); } 100% { transform: translate3d(0, 0, 0) scale(.8); } }
-/* Noite estrelada: estrelas piscando, estrela cadente e nebulosa */
-html[data-wallpaper="fx-estrelas"] .fx1 { inset: 0; background: radial-gradient(1.6px 1.6px at 40px 60px, #fff, transparent) 0 0 / 210px 190px, radial-gradient(1.2px 1.2px at 120px 20px, rgb(186 230 253), transparent) 0 0 / 260px 230px; animation: fxTwinkle 3.5s ease-in-out infinite alternate; }
-html[data-wallpaper="fx-estrelas"] .fx2 { top: 12vh; left: 70vw; width: 220px; height: 2px; border-radius: 2px; background: linear-gradient(90deg, #fff, rgb(255 255 255 / 0)); transform-origin: left; opacity: 0; animation: fxShoot 9s ease-in 2s infinite; }
-html[data-wallpaper="fx-estrelas"] .fx3 { width: 60vmax; height: 60vmax; left: 30vw; top: -10vh; border-radius: 50%; background: radial-gradient(closest-side, rgb(139 92 246 / .3), transparent); animation: fxOrbitB 40s ease-in-out infinite alternate; }
-@keyframes fxTwinkle { from { opacity: .15; } to { opacity: 1; } }
-@keyframes fxShoot { 0% { opacity: 0; transform: rotate(155deg) translateX(0); } 3% { opacity: 1; } 12% { opacity: 0; transform: rotate(155deg) translateX(-55vw); } 100% { opacity: 0; transform: rotate(155deg) translateX(-55vw); } }
-/* Vórtice: cone de cores girando */
-html[data-wallpaper="fx-vortice"] .fx1 { width: 160vmax; height: 160vmax; left: calc(50% - 80vmax); top: calc(50% - 80vmax); border-radius: 50%; background: conic-gradient(from 0deg, rgb(var(--accent-500) / .55), rgb(34 211 238 / .45), rgb(168 85 247 / .55), rgb(236 72 153 / .45), rgb(var(--accent-500) / .55)); animation: fxSpin 40s linear infinite; }
-html[data-wallpaper="fx-vortice"] .fx2 { inset: 0; background: radial-gradient(circle at 50% 50%, rgb(5 5 8 / .2) 0, #050508 70%); }
-@keyframes fxSpin { to { transform: rotate(360deg); } }
-/* Synthwave: sol pulsando e chão em grade andando */
-html[data-wallpaper="fx-synthwave"] #app-wallpaper::before { animation: none; inset: 0; }
-html[data-wallpaper="fx-synthwave"] .fx1 { left: -50%; right: -50%; top: 50%; height: 110%; transform-origin: top; background: linear-gradient(90deg, rgb(236 72 153 / .7) 1px, transparent 1px) 50% 0 / 60px 60px, linear-gradient(0deg, rgb(236 72 153 / .7) 1px, transparent 1px) 0 0 / 60px 60px, linear-gradient(#1a0533, #0b0221); -webkit-mask-image: linear-gradient(transparent, #000 25%); mask-image: linear-gradient(transparent, #000 25%); animation: fxGrid 2.4s linear infinite; }
-html[data-wallpaper="fx-synthwave"] .fx2 { width: 40vmin; height: 40vmin; left: calc(50% - 20vmin); top: calc(42% - 20vmin); border-radius: 50%; background: radial-gradient(circle, rgb(251 191 36 / .5), transparent 70%); animation: fxGlow 3s ease-in-out infinite alternate; }
-@keyframes fxGrid { from { transform: perspective(300px) rotateX(62deg) translateY(0); } to { transform: perspective(300px) rotateX(62deg) translateY(60px); } }
-@keyframes fxGlow { from { transform: scale(1); opacity: .6; } to { transform: scale(1.35); opacity: 1; } }
-/* Chuva de dados, Bolhas e Vaga-lumes: faixas altas que descem ou sobem em loop */
-html[data-wallpaper="fx-matrix"] .fx, html[data-wallpaper="fx-bolhas"] .fx, html[data-wallpaper="fx-vagalumes"] .fx { left: 0; right: 0; top: -100%; height: 200%; }
-html[data-wallpaper="fx-matrix"] .fx1 { background: linear-gradient(rgb(134 239 172 / .9), rgb(74 222 128 / .35) 8%, transparent 45%) 0 0 / 26px 230px; -webkit-mask-image: repeating-linear-gradient(90deg, #000 0 2px, transparent 2px 26px); mask-image: repeating-linear-gradient(90deg, #000 0 2px, transparent 2px 26px); animation: fxFall 7s linear infinite; }
-html[data-wallpaper="fx-matrix"] .fx2 { background: linear-gradient(rgb(74 222 128 / .7), transparent 40%) 13px 90px / 26px 170px; -webkit-mask-image: repeating-linear-gradient(90deg, transparent 0 13px, #000 13px 14px, transparent 14px 26px); mask-image: repeating-linear-gradient(90deg, transparent 0 13px, #000 13px 14px, transparent 14px 26px); opacity: .6; animation: fxFall 11s linear infinite; }
-html[data-wallpaper="fx-bolhas"] .fx1 { background: radial-gradient(circle at 35% 35%, rgb(224 242 254 / .5) 0 2px, rgb(125 211 252 / .18) 3px 12px, rgb(125 211 252 / .4) 13px, transparent 14px) 0 0 / 120px 160px; animation: fxRiseLoop 18s linear infinite; }
-html[data-wallpaper="fx-bolhas"] .fx2 { background: radial-gradient(circle at 35% 35%, rgb(224 242 254 / .4) 0 1px, rgb(125 211 252 / .15) 2px 6px, rgb(125 211 252 / .35) 7px, transparent 8px) 50px 70px / 90px 110px; animation: fxRiseLoop 11s linear infinite; }
-html[data-wallpaper="fx-vagalumes"] .fx1 { background: radial-gradient(circle, rgb(254 240 138) 0 1.5px, rgb(253 224 71 / .35) 3px, transparent 8px) 0 0 / 170px 190px; animation: fxRiseLoop 40s linear infinite, fxTwinkle 2.6s ease-in-out infinite alternate; }
-html[data-wallpaper="fx-vagalumes"] .fx2 { background: radial-gradient(circle, rgb(190 242 100) 0 1px, rgb(190 242 100 / .3) 2.5px, transparent 6px) 60px 80px / 130px 150px; animation: fxFallSlow 55s linear infinite, fxTwinkle 3.4s ease-in-out -1s infinite alternate; }
-@keyframes fxFall { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(0, 50%, 0); } }
-@keyframes fxFallSlow { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(-40px, 50%, 0); } }
-@keyframes fxRiseLoop { from { transform: translate3d(0, 50%, 0); } to { transform: translate3d(30px, 0, 0); } }
-/* Pulso: ondas saindo do centro */
-html[data-wallpaper="fx-pulso"] .fx { width: 30vmax; height: 30vmax; left: calc(50% - 15vmax); top: calc(50% - 15vmax); border-radius: 50%; border: 2px solid rgb(var(--accent-500) / .7); box-shadow: 0 0 40px rgb(var(--accent-500) / .4), inset 0 0 40px rgb(var(--accent-500) / .25); opacity: 0; animation: fxRing 7.5s cubic-bezier(.2,.6,.3,1) infinite; }
-html[data-wallpaper="fx-pulso"] .fx2 { animation-delay: 2.5s; }
-html[data-wallpaper="fx-pulso"] .fx3 { animation-delay: 5s; }
-@keyframes fxRing { 0% { transform: scale(.1); opacity: 0; } 10% { opacity: 1; } 100% { transform: scale(4.2); opacity: 0; } }
-/* Degradê fluido: cores misturando devagar */
-html[data-wallpaper="fx-fluido"] .fx1 { inset: -60%; background: conic-gradient(from 90deg at 50% 50%, rgb(var(--accent-500)), #22d3ee, #a855f7, #ec4899, #f59e0b, rgb(var(--accent-500))); filter: blur(60px); opacity: .75; animation: fxSpin 30s linear infinite; }
-html[data-wallpaper="fx-fluido"] .fx2 { inset: 0; background: radial-gradient(circle at 50% 50%, transparent, rgb(0 0 0 / .55)); }
-@media (prefers-reduced-motion: reduce) { #app-wallpaper .fx { animation: none !important; } }
+/* ===== Fundos animados ("fx-"): canvas desenhado por js/live-wall.js ===== */
+#wall-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: none; }
+html[data-wallpaper^="fx-"] #wall-canvas { display: block; }
+html[data-wallpaper^="fx-"] #app-wallpaper::before { animation: none; inset: 0; }
 .wall-fx { position: absolute; top: 8px; left: 8px; font-size: 10px; font-weight: 800; letter-spacing: .02em; padding: 3px 8px; border-radius: 999px; color: #fff; background: rgb(0 0 0 / .55); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
 
 /* ===== Aba do assistente: conversa + modelo e força ===== */

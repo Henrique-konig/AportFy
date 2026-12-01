@@ -74,11 +74,7 @@ export default function RootLayout({ children }) {
       </head>
       <body className="bg-slate-950 text-slate-100 font-sans antialiased overflow-x-hidden" suppressHydrationWarning>
         {/* Papel de parede escolhido em Configurações > Aparência (fica atrás de tudo). */}
-        <div id="app-wallpaper" aria-hidden="true">
-          <span className="fx fx1" />
-          <span className="fx fx2" />
-          <span className="fx fx3" />
-        </div>
+        <div id="app-wallpaper" aria-hidden="true" />
         {children}
       </body>
     </html>

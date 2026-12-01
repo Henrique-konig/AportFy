@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { AI_EFFORTS, AI_MODELS, DEFAULT_AI, aiEffort, aiModel } from "../public/js/ai-models.js";
 import { accentVars, inkFor, paletteVars } from "../public/js/palette.js";
 import { WALL_CATEGORIES, WALLPAPERS, wallpaperById } from "../public/js/wallpapers.js";
+import { LIVE_IDS } from "../public/js/live-wall.js";
 
 describe("cores do tema", () => {
   it("o verde neon padrão mantém a escala original", () => {
@@ -40,14 +41,12 @@ describe("papéis de parede", () => {
     ["aurora", "galaxia", "sunset", "oceano", "floresta", "grafite", "cor"].forEach((id) => expect(wallpaperById(id)).not.toBeNull());
   });
 
-  it("os animados usam o prefixo fx- (o CSS anima por ele) e cada um tem animação no CSS", () => {
-    const css = readFileSync("public/css/custom.css", "utf8");
+  it("cada fundo animado tem um efeito no canvas, e os ids antigos levam ao mais parecido", () => {
     const fx = WALLPAPERS.filter((x) => x.cat === "animado");
-    expect(fx.length).toBeGreaterThanOrEqual(10);
-    fx.forEach((x) => {
-      expect(x.id).toMatch(/^fx-/);
-      expect(css).toContain(`html[data-wallpaper="${x.id}"] .fx`);
-    });
+    expect(fx.length).toBeGreaterThanOrEqual(12);
+    expect(fx.map((x) => x.id).sort()).toEqual([...LIVE_IDS].sort());
+    expect(wallpaperById("fx-lava").id).toBe("fx-aurora");
+    expect(wallpaperById("fx-pulso").id).toBe("fx-ondulacao");
   });
 });
 
