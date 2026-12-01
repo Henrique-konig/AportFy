@@ -124,7 +124,7 @@ export function bindInvestments() {
       await updateInvestment(session.activeMode, id, investmentId, {
         currentPrice: price,
         lastQuoteError: false,
-        priceHistory: investment ? buildPriceHistory(investment, price) : [{ date: new Date().toISOString().slice(0, 10), price }],
+        priceHistory: investment ? buildPriceHistory(investment, price) : [{ date: new Date().toLocaleDateString("sv-SE"), price }],
       });
       ui.showToast("Preço atualizado com sucesso!", "success");
     } catch (err) {

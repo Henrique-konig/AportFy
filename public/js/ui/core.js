@@ -477,9 +477,9 @@ export function getModeColor(mode = state.currentMode) {
   return rgb.length === 3 && rgb.every(Number.isFinite) ? `#${rgb.map((v) => v.toString(16).padStart(2, "0")).join("")}` : fallback;
 }
 
+/** Hoje no fuso do aparelho (toISOString() viraria o dia seguinte à noite no Brasil). */
 export function todayISO() {
-  const d = new Date();
-  return d.toISOString().slice(0, 10);
+  return new Date().toLocaleDateString("sv-SE");
 }
 
 export function escapeHtml(str) {

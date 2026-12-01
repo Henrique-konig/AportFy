@@ -22,7 +22,7 @@ export const PRICE_HISTORY_LIMIT = 24;
  * "evolução do ativo" no card de detalhe.
  */
 export function buildPriceHistory(investment, price) {
-  const today = new Date().toISOString().slice(0, 10);
+  const today = new Date().toLocaleDateString("sv-SE");
   const history = Array.isArray(investment.priceHistory) ? [...investment.priceHistory] : [];
   if (history.length && history[history.length - 1].date === today) {
     history[history.length - 1] = { date: today, price };
