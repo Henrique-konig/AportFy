@@ -1311,8 +1311,8 @@
 
           <!-- ======================= VIEW: CALENDÁRIO ======================= -->
           <div id="view-calendar" class="view-section hidden space-y-6">
-            <section class="grid grid-cols-1 xl:grid-cols-3 gap-4 animate-slide-up">
-              <div class="glass-card rounded-2xl p-4 sm:p-6 xl:col-span-2">
+            <section class="animate-slide-up">
+              <div class="glass-card rounded-2xl p-4 sm:p-6">
                 <div class="flex items-center justify-between gap-3 mb-5">
                   <button type="button" id="cal-prev" class="cal-nav" aria-label="Mês anterior"><i class="ph-bold ph-caret-left"></i></button>
                   <div class="text-center">
@@ -1332,11 +1332,21 @@
                   <span class="flex items-center gap-1.5"><i class="cal-dot cal-dividend"></i>Provento</span>
                 </div>
               </div>
-              <div class="glass-card rounded-2xl p-5 sm:p-6">
-                <h3 id="cal-day-title" class="font-bold text-base mb-1"></h3>
-                <p id="cal-day-sub" class="text-xs text-slate-500 mb-4"></p>
-                <div id="cal-day-list" class="space-y-2.5"></div>
-              </div>
+              <dialog id="cal-dialog" class="day-dialog" aria-labelledby="cal-day-title">
+                <div class="day-dialog-head">
+                  <span class="day-dialog-badge is-cal"><i class="ph-fill ph-calendar-dots" aria-hidden="true"></i></span>
+                  <div class="min-w-0 flex-1">
+                    <p id="cal-day-week" class="text-[11px] font-semibold uppercase tracking-wider text-slate-500"></p>
+                    <h3 id="cal-day-title" class="text-lg font-extrabold"></h3>
+                  </div>
+                  <button type="button" class="day-dialog-close" data-dialog-close aria-label="Fechar"><i class="ph-bold ph-x" aria-hidden="true"></i></button>
+                </div>
+                <div class="day-dialog-body">
+                  <p id="cal-day-sub" class="sr-only"></p>
+                  <div id="cal-day-chips"></div>
+                  <div id="cal-day-list" class="day-list"></div>
+                </div>
+              </dialog>
             </section>
           </div>
 

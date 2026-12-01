@@ -159,16 +159,30 @@ function renderCalendar() {
   }
   $("cal-grid").innerHTML = html;
 
-  const list = events[ui.calDay] || [];
-  $("cal-day-title").textContent = longDate(ui.calDay);
+  renderCalDialog(events[ui.calDay] || []);
+}
+
+const TONE = { "cal-income": "is-received", "cal-expense": "is-expense", "cal-pending": "is-upcoming", "cal-dividend": "is-dividend" };
+
+/** Pop-up do dia: totais (entradas, saídas, a pagar) e um cartão por evento. */
+function renderCalDialog(list) {
+  const dlg = $("cal-dialog");
+  if (!dlg) return;
+  const d = new Date(`${ui.calDay}T12:00:00`);
+  $("cal-day-week").textContent = d.toLocaleDateString("pt-BR", { weekday: "long" });
+  $("cal-day-title").textContent = d.toLocaleDateString("pt-BR", { day: "numeric", month: "long", year: "numeric" });
   $("cal-day-sub").textContent = list.length ? `${list.length} ${list.length === 1 ? "evento" : "eventos"}` : "Nada neste dia";
+  const sum = (f) => list.filter(f).reduce((s, e) => s + e.amount, 0);
+  const chip = (label, v, cls) => (v > 0 ? `<div class="day-chip ${cls}"><span>${label}</span><b>${formatCurrency(v)}</b></div>` : "");
+  const chips = [chip("Entradas", sum((e) => e.done && e.type === "income"), "is-received"), chip("Saídas", sum((e) => e.done && e.type === "expense"), "is-expense"), chip("A pagar / previsto", sum((e) => !e.done), "is-upcoming")].join("");
+  $("cal-day-chips").innerHTML = chips ? `<div class="day-chips">${chips}</div>` : "";
   $("cal-day-list").innerHTML = list.length
     ? list
         .map(
-          (e) => `<div class="flex items-center gap-3 animate-fade-in">
-        <span class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 cal-kind ${dotClass(e)}"><i class="ph-bold ${KIND[e.kind].icon}"></i></span>
-        <span class="min-w-0 flex-1"><span class="block text-sm font-medium truncate">${escapeHtml(e.label)}</span><span class="block text-[11px] text-slate-500">${KIND[e.kind].label(e)}</span></span>
-        <span class="text-sm font-semibold shrink-0 ${e.type === "income" ? "text-emerald-400" : "text-slate-200"}">${e.type === "income" ? "+" : "−"} ${formatCurrency(e.amount)}</span>
+          (e) => `<div class="day-item ${TONE[dotClass(e)]}">
+        <span class="day-ticker"><i class="ph-bold ${KIND[e.kind].icon}"></i></span>
+        <div class="min-w-0 flex-1"><p class="text-sm font-bold truncate">${escapeHtml(e.label)}</p><p class="text-[11px] text-slate-500 mt-0.5">${KIND[e.kind].label(e)}</p></div>
+        <p class="text-sm font-extrabold day-amount shrink-0">${e.type === "income" ? "+" : "−"} ${formatCurrency(e.amount)}</p>
       </div>`
         )
         .join("")
@@ -405,9 +419,15 @@ export function bindInsights() {
   $("cal-prev")?.addEventListener("click", () => moveMonth(-1));
   $("cal-next")?.addEventListener("click", () => moveMonth(1));
   $("cal-grid")?.addEventListener("click", (e) => {
-    const day = e.target.closest("[data-cal-day]")?.dataset.calDay;
-    if (day) (ui.calDay = day), renderCalendar();
+    const day = e.target.closest("[data-cal-day].has-events")?.dataset.calDay;
+    if (!day) return;
+    ui.calDay = day;
+    renderCalendar();
+    const dlg = $("cal-dialog");
+    if (!dlg.open) dlg.showModal ? dlg.showModal() : dlg.setAttribute("open", "");
   });
+  // Fechar: botão, clique fora do cartão ou Esc.
+  $("cal-dialog")?.addEventListener("click", (e) => (e.target === e.currentTarget || e.target.closest("[data-dialog-close]")) && e.currentTarget.close());
 
   // Ao abrir uma das abas, desenha com os dados mais recentes.
   document.querySelectorAll(".nav-item").forEach((b) => b.addEventListener("click", () => requestAnimationFrame(renderVisible)));

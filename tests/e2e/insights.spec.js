@@ -69,7 +69,12 @@ test.describe("assistente e relatórios novos", () => {
 
     await page.locator('.nav-item[data-view="calendar"]').click();
     await page.locator(`[data-cal-day="${month(0)}-25"]`).click();
+    await expect(page.locator("#cal-dialog")).toBeVisible();
     await expect(page.locator("#cal-day-list")).toContainText("Conta de luz");
+    await page.waitForTimeout(400);
+    await shot(page, "calendar-dialog");
+    await page.keyboard.press("Escape");
+    await expect(page.locator("#cal-dialog")).toBeHidden();
     await shot(page, "calendar");
 
     await page.locator('.nav-item[data-view="achievements"]').click();
