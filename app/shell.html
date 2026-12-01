@@ -162,7 +162,7 @@
 
         <div class="p-4 border-t border-slate-800/80">
           <div class="flex items-center gap-3 px-2 py-2 rounded-xl hover:bg-slate-900/60 transition-colors cursor-pointer" id="profile-footer" data-view="settings">
-            <div class="w-10 h-10 rounded-full bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center text-sm font-bold shrink-0" id="profile-avatar">
+            <div class="w-10 h-10 rounded-full bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center text-sm font-bold shrink-0" id="profile-avatar" data-profile-photo>
               U
             </div>
             <div class="min-w-0 sidebar-label">
@@ -1334,8 +1334,8 @@
           <div id="view-achievements" class="view-section hidden space-y-6">
             <section class="glass-card rounded-2xl p-5 sm:p-6 animate-slide-up profile-hero">
               <div class="flex flex-col md:flex-row items-center md:items-start gap-5">
-                <button type="button" id="profile-photo-btn" class="profile-photo-btn" aria-label="Trocar foto de perfil">
-                  <span id="profile-photo" class="profile-photo">U</span>
+                <button type="button" id="profile-photo-btn" class="profile-photo-btn" data-profile-pick aria-label="Trocar foto de perfil">
+                  <span id="profile-photo" class="profile-photo" data-profile-photo>U</span>
                   <span class="profile-photo-edit"><i class="ph-bold ph-camera"></i></span>
                   <span id="profile-level-num" class="profile-level-num">1</span>
                 </button>
@@ -1349,7 +1349,7 @@
                     <p id="profile-xp" class="text-[11px] text-slate-500 mt-1"></p>
                   </div>
                   <div id="profile-showcase" class="profile-showcase mt-4" aria-label="Medalhas conquistadas"></div>
-                  <button type="button" id="profile-photo-remove" class="hidden text-[11px] text-slate-500 hover:text-red-400 mt-3">Remover foto</button>
+                  <button type="button" id="profile-photo-remove" data-profile-remove class="hidden text-[11px] text-slate-500 hover:text-red-400 mt-3">Remover foto</button>
                 </div>
                 <div id="profile-tiers" class="profile-tiers"></div>
               </div>
@@ -1748,6 +1748,25 @@
 
           <!-- ======================= VIEW: CONFIGURAÇÕES ======================= -->
           <div id="view-settings" class="view-section hidden space-y-6 max-w-2xl">
+
+            <section class="glass-card rounded-2xl p-5 sm:p-6 animate-slide-up">
+              <h3 class="font-bold text-base mb-4 flex items-center gap-2"><i class="ph-bold ph-user-circle text-lg" aria-hidden="true"></i> Perfil</h3>
+              <div class="flex items-center gap-4">
+                <button type="button" class="profile-photo-btn is-small" data-profile-pick aria-label="Trocar foto de perfil">
+                  <span id="settings-photo" class="profile-photo" data-profile-photo>U</span>
+                  <span class="profile-photo-edit"><i class="ph-bold ph-camera"></i></span>
+                </button>
+                <div class="min-w-0 flex-1">
+                  <p id="settings-name" class="font-bold truncate">Usuário</p>
+                  <p id="settings-email" class="text-xs text-slate-500 truncate"></p>
+                  <div class="flex flex-wrap gap-2 mt-3">
+                    <button type="button" class="look-btn is-primary" data-profile-pick><i class="ph-bold ph-camera" aria-hidden="true"></i> Trocar foto</button>
+                    <button type="button" class="look-btn hidden" data-profile-remove><i class="ph-bold ph-trash" aria-hidden="true"></i> Remover foto</button>
+                  </div>
+                </div>
+              </div>
+              <p class="text-[11px] text-slate-500 mt-4">A foto fica salva na sua conta e aparece na barra lateral e na aba Conquistas.</p>
+            </section>
 
             <section class="glass-card rounded-2xl p-5 sm:p-6 animate-slide-up">
               <h3 class="font-bold text-base mb-1 flex items-center gap-2"><i class="ph-bold ph-palette text-lg" aria-hidden="true"></i> Aparência</h3>

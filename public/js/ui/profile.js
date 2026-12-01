@@ -16,11 +16,12 @@ const face = () => (photo ? `<img src="${escapeHtml(photo)}" alt="Foto de perfil
 
 /** Redesenha a foto (ou a inicial) em todo lugar que mostra o perfil. */
 export function renderProfilePhoto() {
-  document.querySelectorAll("#profile-avatar, #profile-photo").forEach((el) => {
+  document.querySelectorAll("[data-profile-photo]").forEach((el) => {
     el.innerHTML = face();
     el.classList.toggle("has-photo", !!photo);
   });
-  $("profile-photo-remove")?.classList.toggle("hidden", !photo);
+  document.querySelectorAll("[data-profile-remove]").forEach((b) => b.classList.toggle("hidden", !photo));
+  if ($("settings-name")) ($("settings-name").textContent = $("profile-name")?.textContent || ""), ($("settings-email").textContent = $("profile-email")?.textContent || "");
 }
 
 /** Perfil que veio da conta (este ou outro aparelho). */
@@ -34,7 +35,7 @@ export function bindProfile(save) {
   onSave = save;
   const input = $("profile-photo-input");
   if (!input) return;
-  $("profile-photo-btn").addEventListener("click", () => input.click());
+  document.querySelectorAll("[data-profile-pick]").forEach((b) => b.addEventListener("click", () => input.click()));
   input.addEventListener("change", async () => {
     const file = input.files?.[0];
     input.value = "";
@@ -52,9 +53,11 @@ export function bindProfile(save) {
       showToast("Não consegui salvar essa foto.", "error");
     }
   });
-  $("profile-photo-remove").addEventListener("click", async () => {
-    photo = null;
-    renderProfilePhoto();
-    await onSave({ photo: null }).catch((err) => console.warn("Foto não removida da conta:", err));
-  });
+  document.querySelectorAll("[data-profile-remove]").forEach((b) => b.addEventListener("click", removePhoto));
+}
+
+async function removePhoto() {
+  photo = null;
+  renderProfilePhoto();
+  await onSave({ photo: null }).catch((err) => console.warn("Foto não removida da conta:", err));
 }
