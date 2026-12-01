@@ -177,7 +177,9 @@ export default async function handler(req, res) {
       return res.status(200).json({ answer: out.answer, actions: cleanActions(out.actions, categories), via: out.via });
     } catch (err) {
       if (err.status === 429) return res.status(429).json({ error: "O limite grátis da IA acabou por agora. Tente mais tarde." });
-      return res.status(502).json({ error: "A IA grátis não respondeu." });
+      console.error("IA grátis:", err.status, err.message);
+      // O motivo (sem a chave) ajuda a resolver: chave inválida, modelo, limite…
+      return res.status(502).json({ error: `A IA grátis não respondeu (${String(err.message || "erro").slice(0, 160)}).` });
     }
   }
 
