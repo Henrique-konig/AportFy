@@ -1246,28 +1246,38 @@
                     <p class="font-bold text-sm">Assistente AportFy</p>
                     <p id="assistant-status" class="text-[11px] text-slate-500 truncate"></p>
                   </div>
-                  <button type="button" id="assistant-new" class="assistant-ghost ml-auto" title="Limpar a conversa"><i class="ph-bold ph-plus"></i><span class="hidden sm:inline"> Nova conversa</span></button>
+                  <div class="ml-auto flex items-center gap-2">
+                    <button type="button" id="assistant-side-toggle" class="assistant-ghost lg:hidden" title="Conversas salvas"><i class="ph-bold ph-clock-counter-clockwise"></i><span class="hidden sm:inline"> Conversas</span></button>
+                    <button type="button" id="assistant-new" class="assistant-ghost" title="Começar uma conversa nova"><i class="ph-bold ph-plus"></i><span class="hidden sm:inline"> Nova conversa</span></button>
+                  </div>
                 </div>
-                <div id="assistant-log" class="assistant-log custom-scroll" aria-live="polite"></div>
-                <div id="assistant-chips" class="flex gap-2 overflow-x-auto px-4 pb-2 custom-scroll"></div>
-                <form id="assistant-form" class="flex items-end gap-2 p-3 pt-1">
-                  <button type="button" id="assistant-attach" class="assistant-attach" aria-label="Anexar foto ou PDF (nota, recibo, extrato, fatura)" title="Foto ou PDF (nota, recibo, extrato, fatura)"><i class="ph-bold ph-paperclip"></i></button>
-                  <input type="file" id="assistant-photo" accept="image/*,application/pdf" class="hidden" />
-                  <textarea id="assistant-input" rows="1" maxlength="2000" placeholder="Ex: gastei 50 no mercado ontem" aria-label="Mensagem para o assistente" class="flex-1 resize-none bg-slate-900/80 border border-slate-800 rounded-2xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500 transition-all custom-scroll"></textarea>
-                  <button type="submit" class="assistant-send" aria-label="Enviar"><i class="ph-fill ph-paper-plane-tilt"></i></button>
-                </form>
+                <div class="assistant-body">
+                  <div id="assistant-log" class="assistant-log custom-scroll" aria-live="polite"></div>
+                  <button type="button" id="assistant-jump" class="assistant-jump" aria-label="Ir para o fim da conversa"><i class="ph-bold ph-arrow-down"></i></button>
+                </div>
+                <div class="assistant-dock">
+                  <div id="assistant-chips" class="assistant-chips"></div>
+                  <form id="assistant-form" class="assistant-composer">
+                    <button type="button" id="assistant-attach" class="assistant-attach" aria-label="Anexar foto ou PDF (nota, recibo, extrato, fatura)" title="Foto ou PDF (nota, recibo, extrato, fatura)"><i class="ph-bold ph-paperclip"></i></button>
+                    <input type="file" id="assistant-photo" accept="image/*,application/pdf" class="hidden" />
+                    <textarea id="assistant-input" rows="1" maxlength="2000" placeholder="Pergunte ou peça algo… ex: gastei 50 no mercado ontem" aria-label="Mensagem para o assistente" class="assistant-input custom-scroll"></textarea>
+                    <button type="submit" class="assistant-send" aria-label="Enviar"><i class="ph-fill ph-paper-plane-tilt"></i></button>
+                  </form>
+                  <p class="assistant-hint"><b>Enter</b> envia · <b>Shift+Enter</b> pula linha · confere tudo antes de salvar</p>
+                </div>
               </section>
-              <aside class="assistant-side">
+              <div id="assistant-side-backdrop" class="assistant-side-backdrop"></div>
+              <aside class="assistant-side custom-scroll">
+                <section class="assistant-side-chats glass-card rounded-2xl p-4 animate-slide-up hidden">
+                  <p class="look-label">Conversas</p>
+                  <div id="assistant-chats" class="assistant-chats custom-scroll"></div>
+                </section>
                 <section id="assistant-free" class="glass-card rounded-2xl p-4 animate-slide-up hidden">
                   <p class="look-label">IA grátis</p>
                   <div class="assistant-model" aria-checked="true">
                     <span class="assistant-model-icon"><i class="ph-bold ph-sparkle"></i></span>
                     <span class="min-w-0 flex-1"><span class="flex items-center gap-2"><b>Gemini</b><em>Grátis</em></span><span class="block text-[11px] text-slate-500 leading-snug mt-0.5">Responde qualquer pergunta e mexe no app. Se ficar lotado, tenta outros modelos e o Groq de reserva. Sem custo.</span></span>
                   </div>
-                </section>
-                <section class="glass-card rounded-2xl p-4 animate-slide-up hidden">
-                  <p class="look-label">Conversas</p>
-                  <div id="assistant-chats" class="assistant-chats custom-scroll"></div>
                 </section>
                 <section class="glass-card rounded-2xl p-4 animate-slide-up">
                   <p class="look-label">Modelo da IA</p>
