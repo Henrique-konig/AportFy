@@ -1093,7 +1093,17 @@
                 <span>Dom</span><span>Seg</span><span>Ter</span><span>Qua</span><span>Qui</span><span>Sex</span><span>Sáb</span>
               </div>
               <div id="div-cal-grid" class="grid grid-cols-7 gap-1"></div>
-              <div id="div-cal-detail" class="mt-4 space-y-2" aria-live="polite"></div>
+              <dialog id="div-cal-dialog" class="day-dialog" aria-labelledby="div-cal-dialog-title">
+                <div class="day-dialog-head">
+                  <span class="day-dialog-badge"><i class="ph-fill ph-coins" aria-hidden="true"></i></span>
+                  <div class="min-w-0 flex-1">
+                    <p id="div-cal-dialog-week" class="text-[11px] font-semibold uppercase tracking-wider text-slate-500"></p>
+                    <h3 id="div-cal-dialog-title" class="text-lg font-extrabold"></h3>
+                  </div>
+                  <button type="button" class="day-dialog-close" data-dialog-close aria-label="Fechar"><i class="ph-bold ph-x" aria-hidden="true"></i></button>
+                </div>
+                <div id="div-cal-detail" aria-live="polite"></div>
+              </dialog>
             </section>
 
             <section class="glass-card rounded-2xl p-5 sm:p-6 animate-slide-up">
