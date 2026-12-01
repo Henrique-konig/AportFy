@@ -1814,7 +1814,12 @@ html.theme-light .assistant-caps { color: #52525b; }
 .day-dialog-badge { width: 42px; height: 42px; flex-shrink: 0; border-radius: 14px; display: grid; place-items: center; font-size: 20px; color: #fbbf24; background: rgb(251 191 36 / .12); box-shadow: 0 0 24px rgb(251 191 36 / .2); }
 .day-dialog-close { width: 34px; height: 34px; flex-shrink: 0; border-radius: 10px; display: grid; place-items: center; color: #a1a1aa; background: rgb(39 39 42 / .6); transition: background .15s, color .15s; }
 .day-dialog-close:hover { color: #fff; background: rgb(63 63 70 / .8); }
-#div-cal-detail { padding: 0 20px 20px; }
+#div-cal-detail, .day-dialog-body { padding: 0 20px 20px; }
+.day-dialog-badge.is-cal { color: rgb(var(--accent-500)); background: rgb(var(--accent-500) / .12); box-shadow: 0 0 24px rgb(var(--accent-500) / .2); }
+.day-chip.is-expense { border-color: rgb(248 113 113 / .3); background: rgb(248 113 113 / .08); color: #f87171; }
+.day-item.is-expense { --c: 248 113 113; }
+.day-item.is-dividend { --c: 167 139 250; }
+.day-ticker i { font-size: 18px; }
 .day-chips { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; margin-bottom: 14px; }
 .day-chip { border-radius: 14px; padding: 10px 12px; border: 1px solid; }
 .day-chip span { display: block; font-size: 11px; color: #a1a1aa; }
