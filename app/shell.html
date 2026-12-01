@@ -1251,8 +1251,8 @@
                 <div id="assistant-log" class="assistant-log custom-scroll" aria-live="polite"></div>
                 <div id="assistant-chips" class="flex gap-2 overflow-x-auto px-4 pb-2 custom-scroll"></div>
                 <form id="assistant-form" class="flex items-end gap-2 p-3 pt-1">
-                  <button type="button" id="assistant-attach" class="assistant-attach" aria-label="Anexar foto de nota ou recibo" title="Foto de nota ou recibo"><i class="ph-bold ph-camera"></i></button>
-                  <input type="file" id="assistant-photo" accept="image/*" capture="environment" class="hidden" />
+                  <button type="button" id="assistant-attach" class="assistant-attach" aria-label="Anexar foto ou PDF (nota, recibo, extrato, fatura)" title="Foto ou PDF (nota, recibo, extrato, fatura)"><i class="ph-bold ph-paperclip"></i></button>
+                  <input type="file" id="assistant-photo" accept="image/*,application/pdf" class="hidden" />
                   <textarea id="assistant-input" rows="1" maxlength="2000" placeholder="Ex: gastei 50 no mercado ontem" aria-label="Mensagem para o assistente" class="flex-1 resize-none bg-slate-900/80 border border-slate-800 rounded-2xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500 transition-all custom-scroll"></textarea>
                   <button type="submit" class="assistant-send" aria-label="Enviar"><i class="ph-fill ph-paper-plane-tilt"></i></button>
                 </form>
@@ -1264,6 +1264,10 @@
                     <span class="assistant-model-icon"><i class="ph-bold ph-sparkle"></i></span>
                     <span class="min-w-0 flex-1"><span class="flex items-center gap-2"><b>Gemini</b><em>Grátis</em></span><span class="block text-[11px] text-slate-500 leading-snug mt-0.5">Responde qualquer pergunta e mexe no app. Se ficar lotado, tenta outros modelos e o Groq de reserva. Sem custo.</span></span>
                   </div>
+                </section>
+                <section class="glass-card rounded-2xl p-4 animate-slide-up hidden">
+                  <p class="look-label">Conversas</p>
+                  <div id="assistant-chats" class="assistant-chats custom-scroll"></div>
                 </section>
                 <section class="glass-card rounded-2xl p-4 animate-slide-up">
                   <p class="look-label">Modelo da IA</p>

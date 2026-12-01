@@ -11,6 +11,7 @@ import { dedupeImport, parseStatementFile } from "../insights.js";
 import { activeSpaceId, session } from "./session.js";
 import { assistantContext, assistantData } from "./assistant-context.js";
 import { runAssistantActions } from "./assistant-actions.js";
+import { deleteChatDoc, saveChatDoc } from "./chats.js";
 
 // Buscas de mercado do assistente (cotação, indicadores, proventos, cripto, taxas). Os indicadores são uma lista grande: guarda.
 let fundamentals = null;
@@ -76,6 +77,7 @@ export function bindInsightsActions() {
   ui.bindAssistant({
     askAI,
     aiKind,
+    chats: { save: saveChatDoc, remove: deleteChatDoc },
     getData: assistantData,
     runActions: runAssistantActions,
     market: MARKET,

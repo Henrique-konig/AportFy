@@ -136,6 +136,14 @@ service cloud.firestore {
           && d.kind in ['fiis', 'acoes', 'etfs']
           && d.get('alerts', []).size() <= 10;
     }
+    // Conversa do assistente (HTML das mensagens, sem fotos): só no espaço pessoal.
+    function validChat(d) {
+      return d.keys().hasOnly(['title', 'html', 'ctx', 'updatedAt', 'createdAt'])
+          && isText(d.title, 120)
+          && d.html is list && d.html.size() <= 80
+          && d.updatedAt is number
+          && (!('ctx' in d) || d.ctx is map);
+    }
     function validDoc(collection, d) {
       return (collection == 'transactions' && validTransaction(d))
           || (collection == 'goals' && validGoal(d))
@@ -166,7 +174,8 @@ service cloud.firestore {
         allow create, update: if request.auth != null && request.auth.uid == userId
                                && (validDoc(collection, request.resource.data)
                                    || (collection == 'pushTokens' && validPushToken(request.resource.data))
-                                   || (collection == 'watchlist' && validWatchItem(request.resource.data)));
+                                   || (collection == 'watchlist' && validWatchItem(request.resource.data))
+                                   || (collection == 'chats' && validChat(request.resource.data)));
       }
     }
 

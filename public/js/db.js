@@ -715,7 +715,7 @@ export async function savePortfolioSettings(mode, id, settings) {
 
 const ACCOUNT_COLLECTIONS = [
   "transactions", "goals", "investments", "dividends", "budgets", "recurrences", "settings",
-  "bills", "cards", "cardPurchases", "cardInvoices", "pushTokens", "watchlist",
+  "bills", "cards", "cardPurchases", "cardInvoices", "pushTokens", "watchlist", "chats",
 ];
 
 /** Apaga todos os documentos de uma coleção, em lotes (o Firestore limita 500 por lote). */
