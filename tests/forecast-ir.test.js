@@ -75,8 +75,18 @@ describe("api/assistente", () => {
     await assistente(req, res);
     return res;
   };
-  it("só aceita POST e, sem a chave da IA, responde 503 (o app usa o modo local)", async () => {
-    expect((await call({ method: "GET", headers: {} })).code).toBe(405);
+  it("GET diz qual IA está ligada; sem nenhuma chave, POST responde 503 (o app usa o modo local)", async () => {
+    expect((await call({ method: "PUT", headers: {} })).code).toBe(405);
+    const keys = ["GEMINI_API_KEY", "GROQ_API_KEY"].map((k) => [k, process.env[k]]);
+    keys.forEach(([k]) => delete process.env[k]);
+    const prevA = process.env.ANTHROPIC_API_KEY;
+    delete process.env.ANTHROPIC_API_KEY;
+    expect((await call({ method: "GET", headers: {} })).body).toEqual({ ai: null });
+    process.env.GROQ_API_KEY = "teste";
+    expect((await call({ method: "GET", headers: {} })).body).toEqual({ ai: "free" });
+    delete process.env.GROQ_API_KEY;
+    if (prevA) process.env.ANTHROPIC_API_KEY = prevA;
+    keys.forEach(([k, v]) => v && (process.env[k] = v));
     const prev = process.env.ANTHROPIC_API_KEY;
     delete process.env.ANTHROPIC_API_KEY;
     expect((await call({ method: "POST", headers: {}, body: { text: "oi" } })).code).toBe(503);

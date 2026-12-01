@@ -5,13 +5,15 @@
 // orçamentos, contas, cartões, recorrências, patrimônio, casal) e devolve uma resposta e/ou
 // ações (lançar, criar conta, comprar ativo, depositar em meta…) para o app mostrar na prévia.
 // - Só para quem está logado (token do Firebase) e com limite diário por usuário.
-// - Sem ANTHROPIC_API_KEY na Vercel responde 503 e o app usa o assistente local (js/assistant.js).
+// - Com ANTHROPIC_API_KEY usa o Claude; sem ela, usa a IA grátis (GEMINI_API_KEY, com GROQ_API_KEY de reserva).
+// - Sem nenhuma chave responde 503 e o app usa o assistente local (js/assistant.js).
 // =========================================================
 
 import Anthropic from "@anthropic-ai/sdk";
 import { getAuth } from "firebase-admin/auth";
 import { FieldValue, getFirestore } from "firebase-admin/firestore";
 import { adminApp } from "../../lib/firebase-admin.js";
+import { askFreeAI, freeAiConfigured } from "../../lib/free-ai.js";
 import { aiEffort, aiModel } from "../../public/js/ai-models.js";
 
 // Força alta/máxima pode levar minutos: dá tempo à função.
@@ -86,7 +88,8 @@ Ações (preencha só os campos indicados; os outros ficam null). Datas sempre A
 Regras:
 - Compra no cartão vai como card_purchase (não como transaction); conta futura como bill; pagamento de conta existente como bill_pay.
 - Se o usuário pedir algo que precisa de um item que não existe (cartão, meta, ativo para vender), não invente: explique em "answer" e sugira criar.
-- Nunca recomende comprar ou vender um ativo específico; análises, organização e dicas de economia são bem-vindas.`;
+- Nunca recomende comprar ou vender um ativo específico; análises, organização e dicas de economia são bem-vindas.
+- Você também responde QUALQUER pergunta, de qualquer assunto (conhecimento geral, explicações, contas, ideias, textos), com o seu conhecimento, de forma clara e correta. Se não souber ou a informação puder estar desatualizada, diga isso.`;
 
 async function withinLimit(uid) {
   const db = getFirestore(adminApp());
@@ -144,8 +147,11 @@ export function cleanActions(actions, categories) {
 }
 
 export default async function handler(req, res) {
+  const provider = process.env.ANTHROPIC_API_KEY ? "claude" : freeAiConfigured() ? "free" : null;
+  // GET: só diz qual IA está ligada (o app mostra a escolha de modelo apenas para o Claude).
+  if (req.method === "GET") return res.status(200).json({ ai: provider });
   if (req.method !== "POST") return res.status(405).json({ error: "Use POST." });
-  if (!process.env.ANTHROPIC_API_KEY) return res.status(503).json({ error: "IA não configurada." });
+  if (!provider) return res.status(503).json({ error: "IA não configurada." });
 
   let uid;
   try {
@@ -161,13 +167,23 @@ export default async function handler(req, res) {
   if (!String(text).trim() && !image) return res.status(400).json({ error: "Mensagem vazia." });
   if (!(await withinLimit(uid))) return res.status(429).json({ error: `Limite de ${DAILY_LIMIT} mensagens por dia atingido.` });
 
-  const content = [];
   const img = typeof image === "string" && image.match(/^data:(image\/(?:jpeg|png|webp));base64,(.+)$/);
+  const prompt = `Hoje: ${today}\nCategorias permitidas: ${categories.join(", ")}\n\n=== DADOS DO USUÁRIO ===\n${String(context).slice(0, 80000)}\n\n=== MENSAGEM DO USUÁRIO ===\n${String(text).slice(0, 2000) || "(veja a imagem)"}`;
+
+  // IA grátis (Gemini, com Groq de reserva).
+  if (provider === "free") {
+    try {
+      const out = await askFreeAI({ system: SYSTEM, prompt, image: img ? { mime: img[1], data: img[2] } : null });
+      return res.status(200).json({ answer: out.answer, actions: cleanActions(out.actions, categories), via: out.via });
+    } catch (err) {
+      if (err.status === 429) return res.status(429).json({ error: "O limite grátis da IA acabou por agora. Tente mais tarde." });
+      return res.status(502).json({ error: "A IA grátis não respondeu." });
+    }
+  }
+
+  const content = [];
   if (img) content.push({ type: "image", source: { type: "base64", media_type: img[1], data: img[2] } });
-  content.push({
-    type: "text",
-    text: `Hoje: ${today}\nCategorias permitidas: ${categories.join(", ")}\n\n=== DADOS DO USUÁRIO ===\n${String(context).slice(0, 80000)}\n\n=== MENSAGEM DO USUÁRIO ===\n${String(text).slice(0, 2000) || "(veja a imagem)"}`,
-  });
+  content.push({ type: "text", text: prompt });
 
   try {
     const client = new Anthropic();

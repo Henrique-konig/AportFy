@@ -42,6 +42,8 @@ const HELP = `Eu cuido do app inteiro: transações, contas, cartões, metas, or
 
 let api = { getData: () => ({ transactions: [] }), runActions: async () => ({ done: 0, errors: [], undo: async () => {} }), askAI: null };
 let aiAvailable = true;
+// "claude" (escolhe modelo e força) ou "free" (IA grátis: Gemini com Groq de reserva).
+let aiKind = "claude";
 // Modelo e força escolhidos na aba (ficam neste navegador).
 const AI_KEY = "aportfy_ai";
 let ai = (() => {
@@ -193,7 +195,7 @@ async function handle(text, image = null) {
   // IA (Claude), quando configurada: enxerga e mexe no app inteiro. Sem ela (ou se falhar), segue o modo local.
   if (api.askAI && aiAvailable) {
     const m = aiModel(ai.model);
-    const typing = bubble(`<span class="assistant-typing" aria-label="Pensando"><i></i><i></i><i></i></span><span class="assistant-thinking">${m.name} · força ${aiEffort(ai.effort).name.toLowerCase()}</span>`);
+    const typing = bubble(`<span class="assistant-typing" aria-label="Pensando"><i></i><i></i><i></i></span><span class="assistant-thinking">${aiKind === "free" ? "IA grátis pensando" : `${m.name} · força ${aiEffort(ai.effort).name.toLowerCase()}`}</span>`);
     let reply = null;
     try {
       reply = await api.askAI({ text, image, today, categories: categories(), model: m.id, effort: aiEffort(ai.effort).id });
@@ -257,10 +259,12 @@ async function confirm(id, button) {
 /* ---------------- Modelo e força ---------------- */
 function renderStatus() {
   // Sem IA configurada, modelo e força não valem: apaga os dois e avisa.
-  const off = !(aiAvailable && api.askAI);
+  const off = !(aiAvailable && api.askAI) || aiKind === "free";
   ["assistant-models", "assistant-effort"].forEach((id) => $(id).closest("section").classList.toggle("is-ai-off", off));
-  $("assistant-effort-hint").textContent = off ? "Você está no modo grátis, sem IA. Para usar os modelos, ligue a IA (veja o README)." : aiEffort(ai.effort).hint;
-  $("assistant-status").textContent = aiAvailable && api.askAI
+  $("assistant-effort-hint").textContent = aiKind === "free" && aiAvailable ? "Você está usando a IA grátis (Gemini, com Groq de reserva). A escolha de modelo vale só para o Claude." : off ? "Você está no modo grátis, sem IA. Para usar os modelos, ligue a IA (veja o README)." : aiEffort(ai.effort).hint;
+  $("assistant-status").textContent = aiKind === "free" && aiAvailable && api.askAI
+    ? "IA grátis · responde qualquer pergunta · confere tudo antes de salvar"
+    : aiAvailable && api.askAI
     ? `${aiModel(ai.model).name} · força ${aiEffort(ai.effort).name.toLowerCase()} · confere tudo antes de salvar`
     : "Modo grátis (sem IA): lança, cria e responde sobre seus dados";
 }
@@ -324,6 +328,13 @@ export function bindAssistant(handlers) {
   new MutationObserver(() => (clearTimeout(saving), (saving = setTimeout(saveChat, 300)))).observe($("assistant-log"), { childList: true, subtree: true });
   addEventListener("pagehide", saveChat);
   renderAiPicker();
+  // Qual IA está ligada no servidor (Claude, grátis ou nenhuma).
+  api.aiKind?.().then((kind) => {
+    if (kind === undefined) return;
+    aiKind = kind || "claude";
+    aiAvailable = Boolean(kind);
+    renderStatus();
+  }).catch(() => {});
   $("assistant-new").addEventListener("click", () => (greet(), input.focus()));
   $("assistant-models").addEventListener("click", (e) => {
     const id = e.target.closest("[data-ai-model]")?.dataset.aiModel;
