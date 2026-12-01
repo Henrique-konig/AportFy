@@ -197,6 +197,16 @@ test.describe("assistente com IA (simulada) em todo o app", () => {
     await expect.poll(async () => (await col("goals")).length + (await col("bills")).filter((b) => b.description === "Internet").length + (await col("cardPurchases")).length + (await col("investments")).length).toBe(0);
   });
 
+  test("com a IA grátis, esconde modelo e força do Claude e mostra o cartão da IA grátis", async ({ page }) => {
+    await openApp(page, { seed, routes: (p) => p.route("**/api/assistente", (route) => route.fulfill({ contentType: "application/json", body: JSON.stringify({ ai: "free" }) })) });
+    await page.locator(".nav-item[data-view=\"assistant\"]").click();
+    await expect(page.locator("#assistant-free")).toBeVisible();
+    await expect(page.locator("#assistant-models")).toBeHidden();
+    await expect(page.locator("#assistant-effort")).toBeHidden();
+    await expect(page.locator("#assistant-status")).toContainText("IA grátis");
+    await shot(page, "ia-gratis");
+  });
+
   test("sem IA, responde sobre metas e contas com os dados do app", async ({ page }) => {
     await openApp(page, { seed: { ...seed, [`users/${UID}/goals/g1`]: { name: "Viagem", targetAmount: 5000, currentAmount: 1200 } } });
     await page.locator(".nav-item[data-view=\"assistant\"]").click();

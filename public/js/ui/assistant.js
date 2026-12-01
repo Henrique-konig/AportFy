@@ -260,7 +260,14 @@ async function confirm(id, button) {
 function renderStatus() {
   // Sem IA configurada, modelo e força não valem: apaga os dois e avisa.
   const off = !(aiAvailable && api.askAI) || aiKind === "free";
-  ["assistant-models", "assistant-effort"].forEach((id) => $(id).closest("section").classList.toggle("is-ai-off", off));
+  // IA grátis: modelo e força do Claude não valem; some com eles e mostra o cartão da IA grátis.
+  const free = aiKind === "free" && aiAvailable && Boolean(api.askAI);
+  ["assistant-models", "assistant-effort"].forEach((id) => {
+    const sec = $(id).closest("section");
+    sec.classList.toggle("is-ai-off", off);
+    sec.classList.toggle("hidden", free);
+  });
+  $("assistant-free")?.classList.toggle("hidden", !free);
   $("assistant-effort-hint").textContent = aiKind === "free" && aiAvailable ? "Você está usando a IA grátis (Gemini, com Groq de reserva). A escolha de modelo vale só para o Claude." : off ? "Você está no modo grátis, sem IA. Para usar os modelos, ligue a IA (veja o README)." : aiEffort(ai.effort).hint;
   $("assistant-status").textContent = aiKind === "free" && aiAvailable && api.askAI
     ? "IA grátis · responde qualquer pergunta · confere tudo antes de salvar"
