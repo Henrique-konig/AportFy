@@ -45,7 +45,7 @@ test.describe("assistente e relatórios novos", () => {
 
     // Os avisos do banco em rajada viram um redesenho só depois de 150 ms (js/gate.js).
     await page.waitForTimeout(400);
-    await page.fill("#assistant-input", "quanto gastei com carne?");
+    await page.fill("#assistant-input", "quanto gastei com carne ontem?"); // "ontem": vale até no dia 1º do mês
     await page.keyboard.press("Enter");
     await expect(page.locator(".assistant-msg.is-bot").last()).toContainText("50,00");
     await shot(page, "assistant-done");
