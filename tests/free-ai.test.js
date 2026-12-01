@@ -28,7 +28,7 @@ describe("IA grátis", () => {
     vi.stubGlobal("fetch", fetch);
     const out = await askFreeAI({ system: "s", prompt: "capital do Brasil?" });
     expect(out).toEqual({ answer: "Brasília", actions: [], via: "Groq" });
-    expect(fetch).toHaveBeenCalledTimes(2);
+    expect(fetch).toHaveBeenCalledTimes(4); // 3 modelos do Gemini, depois o Groq
   });
 
   it("responde pelo Gemini quando ele funciona", async () => {
@@ -37,9 +37,9 @@ describe("IA grátis", () => {
     expect(await askFreeAI({ system: "s", prompt: "p" })).toEqual({ answer: "Oi", actions: [{ kind: "goal" }], via: "Gemini" });
   });
 
-  it("se o modelo do Gemini não existe, tenta o próximo", async () => {
+  it("se o modelo do Gemini está lotado ou não existe, tenta o próximo", async () => {
     process.env.GEMINI_API_KEY = "g";
-    const fetch = vi.fn((url) => (url.includes("gemini-flash-latest") ? reply(404, { error: { message: "not found" } }) : reply(200, { candidates: [{ content: { parts: [{ text: '{"answer":"ok"}' }] } }] })));
+    const fetch = vi.fn((url) => (url.includes("gemini-flash-latest") ? reply(503, { error: { message: "high demand" } }) : reply(200, { candidates: [{ content: { parts: [{ text: '{"answer":"ok"}' }] } }] })));
     vi.stubGlobal("fetch", fetch);
     expect((await askFreeAI({ system: "s", prompt: "p" })).answer).toBe("ok");
     expect(fetch.mock.calls[1][0]).toContain("gemini-2.5-flash");
