@@ -192,7 +192,28 @@ export const scoreLabel = (s) => (s >= 85 ? "Excelente" : s >= 70 ? "Muito bom" 
 
 /* ---------------- 16. Conquistas ---------------- */
 const DELIVERY = /ifood|delivery|rappi|uber ?eats|ze delivery|aiqfome/;
-export function achievements(transactions, today) {
+/** Raridade de cada medalha: cor no perfil e XP para o nível. */
+export const TIERS = { bronze: { name: "Bronze", xp: 10 }, prata: { name: "Prata", xp: 25 }, ouro: { name: "Ouro", xp: 50 }, lendaria: { name: "Lendária", xp: 100 } };
+export const ACH_GROUPS = { controle: "Controle", economia: "Economia", investimentos: "Investimentos", metas: "Metas e planejamento" };
+const LEVELS = ["Iniciante", "Aprendiz", "Organizado", "Planejador", "Estrategista", "Investidor", "Mestre das finanças", "Lenda do AportFy"];
+
+/** Maior sequência de dias seguidos (lista de "AAAA-MM-DD" ordenada e sem repetir). */
+function dayStreak(days) {
+  let best = 0, cur = 0, prev = null;
+  days.forEach((d) => {
+    cur = prev && Math.round((new Date(`${d}T12:00:00`) - new Date(`${prev}T12:00:00`)) / 86400000) === 1 ? cur + 1 : 1;
+    best = Math.max(best, cur);
+    prev = d;
+  });
+  return best;
+}
+
+/**
+ * Medalhas do perfil. `extra` traz o resto do app (investimentos, proventos, metas, orçamentos, contas,
+ * cartões, recorrências); sem ele, só as de transações avançam.
+ */
+export function achievements(transactions, today, extra = {}) {
+  const { investments = [], dividends = [], goals = [], budgets = [], bills = [], cards = [], recurrences = [] } = extra;
   const months = [...new Set(transactions.map((t) => ym(t.date)))].sort();
   const monthly = months.map((m) => ({ m, ...totals(inMonth(transactions, m)) }));
   let streak = 0, best = 0, prev = null;
@@ -203,26 +224,85 @@ export function achievements(transactions, today) {
     best = Math.max(best, streak);
   });
   const bestRate = Math.max(0, ...monthly.map((x) => (x.income ? x.net / x.income : 0)));
-  const investMonths = new Set(transactions.filter((t) => t.type === "expense" && t.category === "Investimentos").map((t) => ym(t.date))).size;
+  const cut = Math.max(0, ...monthly.slice(1).map((x, i) => (monthly[i].expense && x.expense ? (monthly[i].expense - x.expense) / monthly[i].expense : 0)));
+  const investMonths = new Set([
+    ...transactions.filter((t) => t.type === "expense" && t.category === "Investimentos").map((t) => ym(t.date)),
+    ...investments.flatMap((i) => (i.purchases || []).map((p) => ym(p.date))).filter((m) => /^\d{4}-\d{2}$/.test(m)),
+  ]).size;
   const first = transactions.reduce((a, t) => (!a || t.date < a ? t.date : a), null);
   const lastDelivery = transactions.filter((t) => t.type === "expense" && DELIVERY.test(norm(t.description))).reduce((a, t) => (!a || t.date > a ? t.date : a), null);
   const daysSince = (d) => (d ? Math.round((new Date(`${today}T00:00:00`) - new Date(`${d}T00:00:00`)) / 86400000) : 0);
   const noDelivery = Math.min(daysSince(lastDelivery || first), daysSince(first));
   const bestScore = Math.max(0, ...months.map((m) => monthlyScore(transactions, m)?.score || 0));
-  const badge = (id, icon, title, desc, value, goal) => ({ id, icon, title, desc, value: Math.min(value, goal), goal, done: value >= goal });
+  const days = [...new Set(transactions.map((t) => String(t.date).slice(0, 10)))].sort();
+  const cats = new Set(transactions.filter((t) => t.type === "expense").map((t) => t.category)).size;
+  const held = investments.filter((i) => num(i.quantity) > 0);
+  const kinds = new Set(held.map((i) => i.category));
+  const patrimony = held.reduce((a, i) => a + num(i.quantity) * (num(i.currentPrice) || num(i.avgPrice)), 0);
+  const divTotal = dividends.reduce((a, d) => a + num(d.amount), 0);
+  const divMonths = new Set(dividends.map((d) => ym(d.date))).size;
+  const goalsDone = goals.filter((g) => num(g.targetAmount) > 0 && num(g.currentAmount) >= num(g.targetAmount)).length;
+  const income = transactions.filter((t) => t.type === "income").reduce((a, t) => a + num(t.amount), 0);
+  const streakDays = dayStreak(days);
+
+  const badge = (id, group, tier, icon, title, desc, value, goal) => ({ id, group, tier, icon, title, desc, value: Math.min(Math.floor(value), goal), goal, done: value >= goal });
   return [
-    badge("first", "ph-rocket-launch", "Primeiro passo", "Lançou a primeira transação.", transactions.length, 1),
-    badge("organized", "ph-list-checks", "Organizado", "50 transações lançadas.", transactions.length, 50),
-    badge("master", "ph-crown", "Mestre do controle", "300 transações lançadas.", transactions.length, 300),
-    badge("blue", "ph-smiley", "No azul", "Um mês com sobra.", monthly.some((x) => x.income > 0 && x.net > 0) ? 1 : 0, 1),
-    badge("streak3", "ph-fire", "Sequência de 3", "3 meses seguidos no azul.", best, 3),
-    badge("streak6", "ph-flame", "Imparável", "6 meses seguidos no azul.", best, 6),
-    badge("saver", "ph-piggy-bank", "Poupador 20%", "Guardou 20% da renda num mês.", Math.round(bestRate * 100), 20),
-    badge("investor", "ph-chart-line-up", "Investidor constante", "Aportou em 6 meses diferentes.", investMonths, 6),
-    badge("nodelivery", "ph-bowl-food", "30 dias sem delivery", "Um mês sem iFood e afins.", noDelivery, 30),
-    badge("score", "ph-medal", "Nota 80+", "Score do mês acima de 80.", bestScore, 80),
-    badge("year", "ph-calendar-check", "Um ano de controle", "Transações em 12 meses diferentes.", months.length, 12),
+    // Controle
+    badge("first", "controle", "bronze", "ph-rocket-launch", "Primeiro passo", "Lançou a primeira transação.", transactions.length, 1),
+    badge("organized", "controle", "bronze", "ph-list-checks", "Organizado", "50 transações lançadas.", transactions.length, 50),
+    badge("dedicated", "controle", "prata", "ph-notebook", "Dedicado", "150 transações lançadas.", transactions.length, 150),
+    badge("master", "controle", "ouro", "ph-crown", "Mestre do controle", "300 transações lançadas.", transactions.length, 300),
+    badge("thousand", "controle", "lendaria", "ph-infinity", "Mil lançamentos", "1.000 transações lançadas.", transactions.length, 1000),
+    badge("week", "controle", "bronze", "ph-calendar-dots", "Semana completa", "Lançou algo em 7 dias seguidos.", streakDays, 7),
+    badge("habit", "controle", "ouro", "ph-lightning", "Hábito de ferro", "Lançou algo em 30 dias seguidos.", streakDays, 30),
+    badge("detail", "controle", "prata", "ph-tag", "Detalhista", "Gastos em 8 categorias diferentes.", cats, 8),
+    badge("year", "controle", "ouro", "ph-calendar-check", "Um ano de controle", "Transações em 12 meses diferentes.", months.length, 12),
+    // Economia
+    badge("blue", "economia", "bronze", "ph-smiley", "No azul", "Um mês com sobra.", monthly.some((x) => x.income > 0 && x.net > 0) ? 1 : 0, 1),
+    badge("streak3", "economia", "prata", "ph-fire", "Sequência de 3", "3 meses seguidos no azul.", best, 3),
+    badge("streak6", "economia", "ouro", "ph-flame", "Imparável", "6 meses seguidos no azul.", best, 6),
+    badge("streak12", "economia", "lendaria", "ph-sun", "Ano no azul", "12 meses seguidos no azul.", best, 12),
+    badge("saver", "economia", "prata", "ph-piggy-bank", "Poupador 20%", "Guardou 20% da renda num mês.", bestRate * 100, 20),
+    badge("saver40", "economia", "ouro", "ph-vault", "Cofre forte", "Guardou 40% da renda num mês.", bestRate * 100, 40),
+    badge("cut", "economia", "bronze", "ph-scissors", "Tesoura afiada", "Gastou 10% menos que no mês anterior.", cut * 100, 10),
+    badge("nodelivery", "economia", "prata", "ph-bowl-food", "30 dias sem delivery", "Um mês sem iFood e afins.", noDelivery, 30),
+    badge("chef", "economia", "ouro", "ph-cooking-pot", "Chef de casa", "90 dias sem delivery.", noDelivery, 90),
+    badge("score", "economia", "prata", "ph-medal", "Nota 80+", "Score do mês acima de 80.", bestScore, 80),
+    badge("score95", "economia", "lendaria", "ph-trophy", "Nota quase perfeita", "Score do mês 95 ou mais.", bestScore, 95),
+    badge("income100k", "economia", "ouro", "ph-briefcase", "Seis dígitos", "R$ 100 mil de receitas lançadas.", income, 100000),
+    // Investimentos
+    badge("invest1", "investimentos", "bronze", "ph-plant", "Primeira semente", "Cadastrou o primeiro investimento.", held.length, 1),
+    badge("investor", "investimentos", "prata", "ph-chart-line-up", "Investidor constante", "Aportou em 6 meses diferentes.", investMonths, 6),
+    badge("investor12", "investimentos", "ouro", "ph-arrows-clockwise", "Aporte sem falha", "Aportou em 12 meses diferentes.", investMonths, 12),
+    badge("diverse", "investimentos", "prata", "ph-squares-four", "Diversificado", "5 ativos diferentes na carteira.", held.length, 5),
+    badge("classes", "investimentos", "ouro", "ph-shapes", "Carteira completa", "3 tipos de investimento (ações, FIIs, renda fixa…).", kinds.size, 3),
+    badge("crypto", "investimentos", "bronze", "ph-currency-btc", "Pioneiro cripto", "Tem criptomoeda na carteira.", kinds.has("Criptomoedas") ? 1 : 0, 1),
+    badge("p10k", "investimentos", "prata", "ph-coins", "Primeiros 10 mil", "R$ 10 mil investidos.", patrimony, 10000),
+    badge("p100k", "investimentos", "ouro", "ph-bank", "Cem mil", "R$ 100 mil investidos.", patrimony, 100000),
+    badge("p1m", "investimentos", "lendaria", "ph-diamond", "Milionário", "R$ 1 milhão investido.", patrimony, 1000000),
+    badge("div1", "investimentos", "bronze", "ph-hand-coins", "Primeiro provento", "Recebeu o primeiro dividendo ou rendimento.", dividends.length, 1),
+    badge("div1k", "investimentos", "prata", "ph-money", "Mil de proventos", "R$ 1.000 em proventos recebidos.", divTotal, 1000),
+    badge("passive", "investimentos", "ouro", "ph-waves", "Renda passiva", "Proventos em 12 meses diferentes.", divMonths, 12),
+    badge("div10k", "investimentos", "lendaria", "ph-island", "Vivendo de renda", "R$ 10 mil em proventos recebidos.", divTotal, 10000),
+    // Metas e planejamento
+    badge("goal1", "metas", "bronze", "ph-target", "Sonho no papel", "Criou a primeira meta.", goals.length, 1),
+    badge("goaldone", "metas", "prata", "ph-flag-checkered", "Meta batida", "Completou uma meta.", goalsDone, 1),
+    badge("goals3", "metas", "ouro", "ph-mountains", "Realizador", "Completou 3 metas.", goalsDone, 3),
+    badge("budget", "metas", "bronze", "ph-wallet", "Com limite", "Criou um orçamento.", budgets.length, 1),
+    badge("budgets5", "metas", "prata", "ph-sliders", "Orçamento na mão", "5 orçamentos por categoria.", budgets.length, 5),
+    badge("bills10", "metas", "prata", "ph-receipt", "Contas em dia", "Pagou 10 contas pelo app.", bills.filter((b) => b.paid).length, 10),
+    badge("card", "metas", "bronze", "ph-credit-card", "Cartão sob controle", "Cadastrou um cartão.", cards.length, 1),
+    badge("auto", "metas", "bronze", "ph-robot", "Piloto automático", "Criou uma recorrência.", recurrences.length, 1),
   ];
+}
+
+/** Nível do perfil pelo XP das medalhas: {level, title, xp, floor, next} (next null = nível máximo). */
+export function profileLevel(list) {
+  const xp = list.filter((a) => a.done).reduce((s, a) => s + TIERS[a.tier].xp, 0);
+  const need = (n) => 20 * n * (n + 1); // 40, 120, 240, 400…
+  let level = 0;
+  while (level < LEVELS.length - 1 && xp >= need(level + 1)) level++;
+  return { level: level + 1, title: LEVELS[level], xp, floor: need(level), next: level < LEVELS.length - 1 ? need(level + 1) : null };
 }
 
 /* ---------------- 2. Retrospectiva do mês ---------------- */

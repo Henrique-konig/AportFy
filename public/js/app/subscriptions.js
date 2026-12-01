@@ -34,6 +34,7 @@ let unsubscribeBudgets = null;
 let unsubscribePortfolioSettings = null;
 let unsubscribeRecurrences = null;
 let recurrencesProcessing = false;
+let unsubscribeProfile = null; // foto de perfil (espaço pessoal)
 let unsubscribeLook = null; // aparência salva na conta (sempre a do espaço pessoal)
 
 /* ---------------------------------------------------------------
@@ -125,6 +126,8 @@ export function subscribeToActiveCollection() {
 
   unsubscribeLook?.();
   unsubscribeLook = listenToSettingsDoc("personal", session.activeUser.uid, "look", (remote) => ui.applyRemoteLook(remote));
+  unsubscribeProfile?.();
+  unsubscribeProfile = listenToSettingsDoc("personal", session.activeUser.uid, "profile", (remote) => ui.applyRemoteProfile(remote));
 
   const id = session.activeMode === "couple" ? session.activeCoupleId : session.activeUser.uid;
   if (!id) return;
@@ -156,6 +159,7 @@ export function subscribeToActiveCollection() {
     }
     session.latestGoals = goals;
     ui.renderGoals(goals);
+    ui.renderInsights({ goals });
     ui.updateKPIs(session.latestTransactions, session.latestGoals);
   }));
 
@@ -167,6 +171,7 @@ export function subscribeToActiveCollection() {
     session.latestInvestments = investments;
     if (!meta?.fromCache) recordMissingPurchases(investments, id);
     ui.renderInvestments(investments);
+    ui.renderInsights({ investments });
     ui.renderIr({ investments });
     refreshUpcomingDividends();
     refreshMarketIndices();
@@ -206,6 +211,7 @@ export function subscribeToActiveCollection() {
     }
     session.latestBudgets = budgets;
     ui.renderBudgets(session.latestBudgets, session.latestTransactions);
+    ui.renderInsights({ budgets });
   }));
 
   unsubscribeRecurrences = listenToRecurrences(session.activeMode, id, gate((recurrences, error, meta) => {
@@ -233,6 +239,8 @@ export function unsubscribeAll() {
   stopExtras();
   unsubscribeLook?.();
   unsubscribeLook = null;
+  unsubscribeProfile?.();
+  unsubscribeProfile = null;
   for (const stop of [unsubscribeTransactions, unsubscribeGoals, unsubscribeInvestments, unsubscribeDividends, unsubscribeBudgets, unsubscribePortfolioSettings, unsubscribeRecurrences]) {
     stop?.();
   }

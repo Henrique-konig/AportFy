@@ -1449,6 +1449,43 @@ html:not(.theme-light) #networth-total {
 .ach-icon { width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center; font-size: 22px; background: rgb(39 39 42); color: #a1a1aa; }
 .ach-card.is-done .ach-icon { background: rgb(var(--spot-rgb) / .15); color: rgb(var(--spot-rgb)); box-shadow: 0 0 24px rgb(var(--spot-rgb) / .25); }
 
+/* Raridade das medalhas: bronze, prata, ouro e lendária */
+.tier-bronze { --tier: 205 127 50; }
+.tier-prata { --tier: 203 213 225; }
+.tier-ouro { --tier: 250 204 21; }
+.tier-lendaria { --tier: 192 132 252; }
+.ach-tier { font-size: 9px; font-weight: 800; text-transform: uppercase; letter-spacing: .08em; padding: 3px 7px; border-radius: 999px; color: rgb(var(--tier)); background: rgb(var(--tier) / .12); }
+.ach-bar { background: rgb(var(--tier)); }
+.ach-card.is-done { border-color: rgb(var(--tier) / .45); background: radial-gradient(120% 100% at 0% 0%, rgb(var(--tier) / .14), transparent 60%), rgb(24 24 27 / .6); }
+.ach-card.is-done .ach-icon { background: rgb(var(--tier) / .16); color: rgb(var(--tier)); box-shadow: 0 0 24px rgb(var(--tier) / .3); }
+.ach-card.tier-lendaria.is-done { box-shadow: 0 0 0 1px rgb(34 211 238 / .3), 0 8px 32px rgb(168 85 247 / .25); }
+.ach-card.tier-lendaria.is-done .ach-icon { background: linear-gradient(135deg, #a855f7, #22d3ee); color: #fff; }
+
+/* Cartão do perfil */
+.profile-hero { position: relative; overflow: hidden; }
+.profile-hero::before { content: ""; position: absolute; inset: -40% -10% auto auto; width: 60%; height: 160%; background: radial-gradient(closest-side, rgb(var(--spot-rgb) / .14), transparent); pointer-events: none; }
+.profile-photo-btn { position: relative; flex-shrink: 0; width: 112px; height: 112px; border-radius: 999px; padding: 4px; background: conic-gradient(from 200deg, rgb(var(--spot-rgb)), #22d3ee, #a855f7, rgb(var(--spot-rgb))); box-shadow: 0 10px 40px rgb(var(--spot-rgb) / .25); }
+.profile-photo { width: 100%; height: 100%; border-radius: 999px; display: grid; place-items: center; overflow: hidden; font-size: 40px; font-weight: 800; color: #fff; background: linear-gradient(135deg, #3b82f6, #9333ea); border: 3px solid rgb(9 9 11); }
+#profile-avatar { overflow: hidden; }
+.profile-photo img, #profile-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.profile-photo-edit { position: absolute; inset: 4px; border-radius: 999px; display: grid; place-items: center; font-size: 26px; color: #fff; background: rgb(0 0 0 / .5); opacity: 0; transition: opacity .2s; }
+.profile-photo-btn:hover .profile-photo-edit, .profile-photo-btn:focus-visible .profile-photo-edit { opacity: 1; }
+.profile-level-num { position: absolute; right: 0; bottom: 2px; min-width: 32px; height: 32px; padding: 0 6px; border-radius: 999px; display: grid; place-items: center; font-size: 13px; font-weight: 900; color: rgb(var(--spot-ink)); background: rgb(var(--spot-rgb)); border: 3px solid rgb(9 9 11); }
+.profile-level-title { color: rgb(var(--spot-rgb)); }
+.profile-showcase { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+@media (min-width: 768px) { .profile-showcase { justify-content: flex-start; } }
+.showcase-badge { width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; font-size: 19px; color: rgb(var(--tier)); background: rgb(var(--tier) / .14); border: 1px solid rgb(var(--tier) / .4); box-shadow: 0 0 16px rgb(var(--tier) / .2); animation: badgePop .4s cubic-bezier(.2,.9,.3,1.4) backwards; }
+.showcase-badge.tier-lendaria { color: #fff; background: linear-gradient(135deg, #a855f7, #22d3ee); border-color: transparent; }
+@keyframes badgePop { from { transform: scale(.4); opacity: 0; } }
+.profile-tiers { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; flex-shrink: 0; }
+@media (min-width: 768px) { .profile-tiers { grid-template-columns: repeat(2, 72px); } }
+.profile-tier { border-radius: 14px; padding: 10px 6px; text-align: center; background: rgb(var(--tier) / .08); border: 1px solid rgb(var(--tier) / .25); }
+.profile-tier b { display: block; font-size: 20px; color: rgb(var(--tier)); }
+.profile-tier span { font-size: 10px; color: #a1a1aa; }
+@media (prefers-reduced-motion: reduce) { .showcase-badge { animation: none; } }
+html.theme-light .profile-photo, html.theme-light .profile-level-num { border-color: #fff; }
+html.theme-light .tier-prata { --tier: 100 116 139; }
+
 /* Botão da retrospectiva */
 .wrapped-btn { color: rgb(var(--spot-ink)); background: linear-gradient(120deg, rgb(var(--spot-rgb)), #22d3ee, #a855f7, rgb(var(--spot-rgb))); background-size: 300% 100%; animation: wrappedShift 6s ease infinite; }
 .wrapped-btn:hover { filter: brightness(1.1); }

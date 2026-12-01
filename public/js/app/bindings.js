@@ -51,6 +51,7 @@ export function initUIBindings() {
   ui.bindTheme();
   ui.bindLook();
   ui.onLookSync((look) => session.activeUser && saveSettingsDoc("personal", session.activeUser.uid, "look", look).catch((err) => console.warn("Aparência não sincronizada:", err)));
+  ui.bindProfile((profile) => saveSettingsDoc("personal", session.activeUser.uid, "profile", profile));
   ui.bindIr();
   window.addEventListener("aportfy:look", () => rerenderAll());
   ui.bindPrivacy(() => rerenderAll());

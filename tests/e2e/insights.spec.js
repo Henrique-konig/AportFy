@@ -75,6 +75,14 @@ test.describe("assistente e relatórios novos", () => {
     await page.locator('.nav-item[data-view="achievements"]').click();
     await expect(page.locator("#ach-grid .ach-card.is-done").first()).toBeVisible();
     await expect(page.locator("#score-value")).not.toHaveText("—");
+    await expect(page.locator("#profile-showcase .showcase-badge").first()).toBeVisible();
+    await expect(page.locator("#profile-level-title")).toContainText("Nível");
+    // Foto de perfil: aparece no cartão e na barra lateral e fica salva na conta.
+    const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64");
+    await page.setInputFiles("#profile-photo-input", { name: "eu.png", mimeType: "image/png", buffer: png });
+    await expect(page.locator("#profile-photo img")).toBeVisible();
+    await expect(page.locator("#profile-avatar img")).toHaveCount(1);
+    await expect.poll(async () => (await readCollection(page, `users/${UID}/settings`)).find((d) => d.photo)?.photo?.slice(0, 15)).toBe("data:image/jpeg");
     await shot(page, "achievements");
 
     await page.locator('.nav-item[data-view="reports"]').click();
