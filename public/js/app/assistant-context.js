@@ -25,6 +25,7 @@ export function assistantData() {
     invoices: unpaidInvoices(session.latestCards, session.latestPurchases, session.latestCardInvoices),
     recurrences: session.latestRecurrences,
     accounts: session.latestPortfolioSettings?.accounts || [],
+    portfolioSettings: session.latestPortfolioSettings,
   };
 }
 
