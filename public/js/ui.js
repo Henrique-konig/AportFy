@@ -44,4 +44,5 @@ export * from "./ui/insights.js";
 export * from "./ui/wrapped.js";
 export * from "./ui/assistant.js";
 export * from "./ui/look.js";
+export * from "./ui/profile.js";
 export * from "./ui/ir-view.js";

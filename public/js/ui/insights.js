@@ -8,11 +8,12 @@
 import { buildCardInvoices, shiftMonth } from "../calc.js";
 import { enhanceSelect, refreshDropdown } from "../dropdown.js";
 import {
-  achievements, buildStatement, calendarEvents, detectSubscriptions, monthCompare, rule503020, scoreHistory, scoreLabel,
+  ACH_GROUPS, TIERS, achievements, profileLevel, buildStatement, calendarEvents, detectSubscriptions, monthCompare, rule503020, scoreHistory, scoreLabel,
   spendingAnomalies, yearReport, yearsWithData, monthlyScore,
 } from "../insights.js";
 import { CATEGORY_COLORS, escapeHtml, formatCurrency, getActiveView, state } from "./core.js";
 import { formatMonthLabel } from "./dividends.js";
+import { renderProfilePhoto } from "./profile.js";
 import { openTransactionModal } from "./transactions.js";
 
 const $ = (id) => document.getElementById(id);
@@ -28,7 +29,7 @@ const longDate = (iso) => {
 };
 const empty = (text, icon = "ph-sparkle") => `<p class="text-slate-500 text-sm text-center py-6 flex flex-col items-center gap-2"><i class="ph-thin ${icon} text-3xl"></i>${text}</p>`;
 
-const data = { transactions: [], bills: [], recurrences: [], dividends: [], cards: [], purchases: [], cardInvoices: [] };
+const data = { transactions: [], bills: [], recurrences: [], dividends: [], cards: [], purchases: [], cardInvoices: [], investments: [], goals: [], budgets: [] };
 const ui = { stmtPage: 1, calMonth: null, calDay: null, year: null };
 
 /** Recebe dados novos (só os que mudaram) e redesenha a tela aberta. */
@@ -211,19 +212,48 @@ function renderAchievements() {
         .join("")
     : empty("Lance transações para ver a evolução.", "ph-chart-line");
 
-  const list = achievements(data.transactions, today);
-  $("ach-count").textContent = `${list.filter((a) => a.done).length} de ${list.length}`;
-  $("ach-grid").innerHTML = list
-    .map(
-      (a) => `<div class="ach-card${a.done ? " is-done" : ""}">
-      <span class="ach-icon"><i class="${a.done ? "ph-fill" : "ph-bold"} ${a.icon}"></i></span>
-      <p class="text-sm font-bold mt-3">${a.title}</p>
-      <p class="text-[11px] text-slate-500 mt-0.5">${a.desc}</p>
-      <div class="h-1 rounded-full bg-slate-800 overflow-hidden mt-3"><div class="h-full rounded-full progress-fill" style="width:${(a.value / a.goal) * 100}%"></div></div>
-      <p class="text-[10px] text-slate-500 mt-1">${a.done ? "Conquistada" : `${a.value}/${a.goal}`}</p>
-    </div>`
-    )
+  const list = achievements(data.transactions, today, data);
+  const done = list.filter((a) => a.done);
+  $("ach-count").textContent = `${done.length} de ${list.length}`;
+  const short = (v) => (v >= 1000 ? `${(v / 1000).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} mil` : String(v));
+  $("ach-grid").innerHTML = Object.entries(ACH_GROUPS)
+    .map(([g, name]) => {
+      const items = list.filter((a) => a.group === g);
+      return `<div><p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-2">${name} · ${items.filter((a) => a.done).length}/${items.length}</p>
+      <div class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3">${items
+        .map(
+          (a) => `<div class="ach-card tier-${a.tier}${a.done ? " is-done" : ""}">
+        <div class="flex items-start justify-between gap-2"><span class="ach-icon"><i class="${a.done ? "ph-fill" : "ph-bold"} ${a.icon}"></i></span><span class="ach-tier">${TIERS[a.tier].name}</span></div>
+        <p class="text-sm font-bold mt-3">${a.title}</p>
+        <p class="text-[11px] text-slate-500 mt-0.5">${a.desc}</p>
+        <div class="h-1 rounded-full bg-slate-800 overflow-hidden mt-3"><div class="h-full rounded-full ach-bar" style="width:${(a.value / a.goal) * 100}%"></div></div>
+        <p class="text-[10px] text-slate-500 mt-1">${a.done ? `Conquistada · +${TIERS[a.tier].xp} XP` : `${short(a.value)}/${short(a.goal)}`}</p>
+      </div>`
+        )
+        .join("")}</div></div>`;
+    })
     .join("");
+  renderProfileHero(list);
+}
+
+/** Cartão do perfil: foto, nível, XP e a vitrine com os ícones das medalhas ganhas (as mais raras primeiro). */
+function renderProfileHero(list) {
+  const lv = profileLevel(list);
+  const order = Object.keys(TIERS).reverse();
+  const done = list.filter((a) => a.done).sort((a, b) => order.indexOf(a.tier) - order.indexOf(b.tier));
+  $("profile-hero-name").textContent = $("profile-name")?.textContent || "Usuário";
+  $("profile-since").textContent = state.memberSince ? ` desde ${formatMonthLabel(state.memberSince.slice(0, 7)).toLowerCase()}` : "";
+  $("profile-level-num").textContent = lv.level;
+  $("profile-level-title").textContent = `Nível ${lv.level} · ${lv.title}`;
+  $("profile-xp-fill").style.width = `${lv.next ? ((lv.xp - lv.floor) / (lv.next - lv.floor)) * 100 : 100}%`;
+  $("profile-xp").textContent = lv.next ? `${lv.xp} XP · faltam ${lv.next - lv.xp} XP para o nível ${lv.level + 1}` : `${lv.xp} XP · nível máximo!`;
+  $("profile-showcase").innerHTML = done.length
+    ? done.map((a) => `<span class="showcase-badge tier-${a.tier}" title="${a.title} (${TIERS[a.tier].name})"><i class="ph-fill ${a.icon}"></i></span>`).join("")
+    : `<p class="text-xs text-slate-500">Suas medalhas aparecem aqui. Comece lançando uma transação!</p>`;
+  $("profile-tiers").innerHTML = order
+    .map((t) => `<div class="profile-tier tier-${t}"><b>${done.filter((a) => a.tier === t).length}</b><span>${TIERS[t].name}</span></div>`)
+    .join("");
+  renderProfilePhoto();
 }
 
 /* =================== Relatórios: blocos novos =================== */

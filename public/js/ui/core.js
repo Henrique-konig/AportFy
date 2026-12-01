@@ -539,6 +539,7 @@ export function showAppShell(user) {
   el.profileName.textContent = name;
   el.profileEmail.textContent = user.email;
   el.profileAvatar.textContent = name.charAt(0).toUpperCase();
+  state.memberSince = user.metadata?.creationTime ? new Date(user.metadata.creationTime).toLocaleDateString("sv-SE") : null;
 }
 
 export function showAuthError(message) {

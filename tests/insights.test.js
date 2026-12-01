@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import {
-  achievements, buildStatement, calendarEvents, dedupeImport, detectSubscriptions, guessCategory, monthCompare, monthlyScore,
+  TIERS, achievements, profileLevel, buildStatement, calendarEvents, dedupeImport, detectSubscriptions, guessCategory, monthCompare, monthlyScore,
   parseCsvStatement, parseOfx, rule503020, spendingAnomalies, yearReport,
 } from "../public/js/insights.js";
 import { answerQuestion, isQuestion, parseEntries } from "../public/js/assistant.js";
@@ -102,6 +102,28 @@ describe("extrato e relatórios", () => {
     expect(a.find((x) => x.id === "first").done).toBe(true);
     expect(a.find((x) => x.id === "saver").done).toBe(true);
     expect(a.find((x) => x.id === "year").done).toBe(false);
+    expect(a.length).toBeGreaterThanOrEqual(40);
+    expect(new Set(a.map((x) => x.id)).size).toBe(a.length);
+  });
+
+  it("conquistas usam o app inteiro e somam XP para o nível", () => {
+    const extra = {
+      investments: [
+        { ticker: "MXRF11", category: "FIIs", quantity: 1000, avgPrice: 10, currentPrice: 10.5 },
+        { ticker: "BTC", category: "Criptomoedas", quantity: 0.01, avgPrice: 500000, currentPrice: 520000 },
+      ],
+      dividends: [{ ticker: "MXRF11", amount: 1200, date: "2026-10-15" }],
+      goals: [{ name: "Viagem", targetAmount: 1000, currentAmount: 1000 }],
+      budgets: [{ category: "Lazer", monthlyLimit: 300 }],
+    };
+    const a = achievements(list, TODAY, extra);
+    const done = (id) => a.find((x) => x.id === id).done;
+    expect(["invest1", "crypto", "p10k", "div1", "div1k", "goal1", "goaldone", "budget"].every(done)).toBe(true);
+    expect(done("p100k")).toBe(false);
+    const lv = profileLevel(a);
+    expect(lv.xp).toBe(a.filter((x) => x.done).reduce((s, x) => s + TIERS[x.tier].xp, 0));
+    expect(lv.level).toBeGreaterThan(1);
+    expect(profileLevel([])).toMatchObject({ level: 1, title: "Iniciante", xp: 0, next: 40 });
   });
 
   it("calendário junta transações, contas, recorrências e proventos", () => {

@@ -115,7 +115,7 @@ O AportFy reúne em um só painel o dia a dia financeiro (receitas, despesas, me
 **Extrato, calendário e conquistas**
 - **Extrato** dia a dia com o saldo acumulado ao fim de cada dia, busca e filtros. **Importar OFX/CSV** do banco (Nubank conta e cartão, Inter e CSVs com data/valor/descrição): categoriza pela descrição, não duplica o que já existe e dá para desfazer.
 - **Calendário financeiro:** transações, contas a pagar, faturas, recorrências previstas e proventos em cada dia do mês.
-- **Score financeiro** mensal (0 a 100) com a evolução de 12 meses e **conquistas** (sequência de meses no azul, poupar 20%, 30 dias sem delivery…).
+- **Score financeiro** mensal (0 a 100) com a evolução de 12 meses e **perfil de conquistas**: foto de perfil (fica salva na conta e aparece na barra lateral), nível e XP, vitrine com os ícones das medalhas ganhas e 42 conquistas em 4 raridades (Bronze, Prata, Ouro e Lendária) sobre controle, economia, investimentos, metas e planejamento: meses seguidos no azul, poupar 20% ou 40%, dias sem delivery, primeiros 10 mil, carteira diversificada, renda passiva, metas batidas, contas em dia e mais.
 
 **Assistente** (aba própria no menu e botão ✦ no meio da barra do celular) — ligado ao app inteiro
 - Escreva em português e ele lança: *"fiz uma compra ontem no mercado de 50 reais, nela foi 20 em carne de gado e 30 em frango"* vira dois lançamentos; *"hoje recebi meu salário de 1500"* vira receita. Mostra a prévia editável antes de salvar e permite desfazer.
