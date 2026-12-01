@@ -512,6 +512,9 @@ const calEl = {
   upcoming: document.getElementById("div-cal-upcoming"),
   grid: document.getElementById("div-cal-grid"),
   detail: document.getElementById("div-cal-detail"),
+  dialog: document.getElementById("div-cal-dialog"),
+  week: document.getElementById("div-cal-dialog-week"),
+  title: document.getElementById("div-cal-dialog-title"),
 };
 const localToday = () => new Date().toLocaleDateString("sv-SE");
 let calMonth = localToday().slice(0, 7);
@@ -544,7 +547,7 @@ export function renderDividendCalendar() {
         ? `${cell.day}: ${cell.count} provento(s), ${formatCurrency(total)}${cell.upcoming > 0 ? " (a receber)" : ""}`
         : `${cell.day}: sem proventos`;
       return `
-        <button type="button" data-cal-date="${cell.date}" aria-label="${label}" aria-pressed="${selected}"
+        <button type="button" data-cal-date="${cell.date}"${has ? " data-has" : ""} aria-label="${label}" aria-pressed="${selected}"
           class="relative min-h-[3.25rem] sm:min-h-[4rem] rounded-lg border text-left p-1.5 transition-colors
             ${selected ? "border-blue-500 bg-blue-500/10" : has ? "border-slate-700 bg-slate-900/60 hover:bg-slate-800/60" : "border-slate-800/60 hover:bg-slate-800/30"}
             ${isToday ? "ring-1 ring-blue-400/70" : ""}">
@@ -555,21 +558,39 @@ export function renderDividendCalendar() {
     })
     .join("");
 
-  const dayEvents = calSelected ? events.filter((e) => e.paymentDate === calSelected) : [];
-  calEl.detail.innerHTML = !calSelected
-    ? ""
-    : dayEvents.length === 0
-      ? `<p class="text-xs text-slate-500">Nenhum provento em ${formatDate(calSelected)}.</p>`
-      : `<p class="text-xs font-semibold text-slate-300">${formatDate(calSelected)}</p>` +
-        dayEvents
-          .map(
-            (e) => `
-          <div class="flex items-center justify-between gap-3 bg-slate-900/50 border border-slate-800/80 rounded-xl px-4 py-2.5">
-            <p class="text-sm"><span class="font-semibold">${escapeHtml(e.ticker)}</span> <span class="text-xs text-slate-500">· ${escapeHtml(e.type || "")}</span></p>
-            <p class="text-sm font-semibold ${e.status === "upcoming" ? "text-amber-400" : "text-emerald-400"}">${formatCurrency(e.total)} <span class="text-[11px] font-medium text-slate-500">${e.status === "upcoming" ? "a receber" : "recebido"}</span></p>
-          </div>`
-          )
-          .join("");
+  renderDayDialog(calSelected ? events.filter((e) => e.paymentDate === calSelected) : []);
+}
+
+/** Pop-up do dia: resumo (recebido / a receber) e um cartão por provento. */
+function renderDayDialog(dayEvents) {
+  if (!calSelected || !calEl.dialog) return;
+  const d = new Date(`${calSelected}T12:00:00`);
+  calEl.week.textContent = d.toLocaleDateString("pt-BR", { weekday: "long" });
+  calEl.title.textContent = d.toLocaleDateString("pt-BR", { day: "numeric", month: "long", year: "numeric" });
+  const sum = (st) => dayEvents.filter((e) => e.status === st).reduce((a, e) => a + e.total, 0);
+  const num = (v, max = 2) => fmtNum(v, { minimumFractionDigits: 2, maximumFractionDigits: max });
+  const chip = (label, v, cls) => (v > 0 ? `<div class="day-chip ${cls}"><span>${label}</span><b>${formatCurrency(v)}</b></div>` : "");
+  calEl.detail.innerHTML = dayEvents.length
+    ? `<div class="day-chips">${chip("Recebido", sum("received"), "is-received")}${chip("A receber", sum("upcoming"), "is-upcoming")}</div>
+      <div class="day-list">${dayEvents
+        .map((e) => {
+          const up = e.status === "upcoming";
+          const info = [e.rate ? `${formatCurrency(e.rate)} por cota` : "", e.shares ? `${num(e.shares, 4).replace(/,00$/, "")} cotas` : "", e.exDate ? `data com ${formatDate(e.exDate)}` : ""].filter(Boolean).join(" · ");
+          return `<div class="day-item ${up ? "is-upcoming" : "is-received"}">
+          <span class="day-ticker">${escapeHtml(String(e.ticker).slice(0, 4))}</span>
+          <div class="min-w-0 flex-1">
+            <p class="text-sm font-bold">${escapeHtml(e.ticker)} <span class="text-xs font-medium text-slate-500">· ${escapeHtml(e.type || "Provento")}</span></p>
+            ${info ? `<p class="text-[11px] text-slate-500 mt-0.5 truncate">${info}</p>` : ""}
+          </div>
+          <div class="text-right shrink-0">
+            <p class="text-sm font-extrabold day-amount">${formatCurrency(e.total)}</p>
+            <span class="day-status">${up ? "a receber" : "recebido"}</span>
+          </div>
+        </div>`;
+        })
+        .join("")}</div>`
+    : `<p class="text-sm text-slate-500 text-center py-6 flex flex-col items-center gap-2"><i class="ph-thin ph-calendar-blank text-3xl"></i>Nenhum provento em ${formatDate(calSelected)}.</p>`;
+  if (!calEl.dialog.open) calEl.dialog.showModal ? calEl.dialog.showModal() : calEl.dialog.setAttribute("open", "");
 }
 
 export function bindDividendCalendar() {
@@ -583,13 +604,15 @@ export function bindDividendCalendar() {
   });
   calEl.today?.addEventListener("click", () => {
     calMonth = localToday().slice(0, 7);
-    calSelected = localToday();
     renderDividendCalendar();
   });
   calEl.grid?.addEventListener("click", (e) => {
-    const btn = e.target.closest("[data-cal-date]");
+    const btn = e.target.closest("[data-cal-date][data-has]");
     if (!btn) return;
-    calSelected = calSelected === btn.dataset.calDate ? null : btn.dataset.calDate;
+    calSelected = btn.dataset.calDate;
     renderDividendCalendar();
   });
+  // Fechar: botão, clique fora do cartão ou Esc (o <dialog> já trata o Esc).
+  calEl.dialog?.addEventListener("click", (e) => (e.target === calEl.dialog || e.target.closest("[data-dialog-close]")) && calEl.dialog.close());
+  calEl.dialog?.addEventListener("close", () => ((calSelected = null), renderDividendCalendar()));
 }
