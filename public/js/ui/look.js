@@ -7,6 +7,7 @@
 
 import { ACCENTS, accentVars, hexOfChoice, hexToRgb, inkFor } from "../palette.js";
 import { WALL_CATEGORIES, WALLPAPERS, wallpaperById } from "../wallpapers.js";
+import { refreshLiveWallpaper, setLiveWallpaper } from "../live-wall.js";
 import { showToast } from "./core.js";
 
 const KEY = "aportfy_look";
@@ -37,7 +38,8 @@ const store = {
 
 export function loadLook() {
   try {
-    return { ...DEFAULT_LOOK, ...JSON.parse(store.get(KEY) || "{}") };
+    const saved = { ...DEFAULT_LOOK, ...JSON.parse(store.get(KEY) || "{}") };
+    return { ...saved, wallpaper: wallpaperById(saved.wallpaper)?.id || saved.wallpaper }; // id antigo vira o atual
   } catch {
     return { ...DEFAULT_LOOK };
   }
@@ -63,6 +65,8 @@ function apply({ colorsChanged = false } = {}) {
   else root.style.removeProperty("--wallpaper-img");
   if (look.wallpaper === "none" || (look.wallpaper === "custom" && !img)) delete root.dataset.wallpaper;
   else root.dataset.wallpaper = look.wallpaper;
+  setLiveWallpaper(root.dataset.wallpaper || "none");
+  if (colorsChanged) refreshLiveWallpaper();
   // Gráficos (Chart.js) leem a cor na hora de desenhar: o app redesenha ao ouvir isto.
   if (colorsChanged) window.dispatchEvent(new CustomEvent("aportfy:look"));
 }

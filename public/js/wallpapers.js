@@ -31,17 +31,19 @@ export const WALL_CATEGORIES = [
 const w = (id, name, cat, css) => ({ id, name, cat, css });
 
 export const WALLPAPERS = [
-  /* ---------- Animados: o fundo abaixo + camadas em movimento (custom.css, "fx-") ---------- */
-  w("fx-aurora", "Aurora viva", "animado", mesh("#04050a", rg(ACC(0.5), 18, 20, 55), rg("rgb(34 211 238 / .4)", 85, 30, 50), rg("rgb(168 85 247 / .45)", 45, 90, 55))),
-  w("fx-lava", "Lava", "animado", mesh("#0c0204", rg("rgb(249 115 22 / .55)", 25, 75, 45), rg("rgb(225 29 72 / .5)", 75, 30, 45), rg("rgb(236 72 153 / .35)", 50, 50, 35))),
-  w("fx-estrelas", "Noite estrelada", "animado", mesh("#02030a", ...stars(), rg("rgb(99 102 241 / .3)", 70, 30, 55), rg("rgb(14 165 233 / .2)", 20, 80, 50))),
-  w("fx-vortice", "Vórtice", "animado", `radial-gradient(circle at 50% 50%, transparent 0, #050508 72%), conic-gradient(from 0deg at 50% 50%, ${ACC(0.7)}, rgb(34 211 238 / .6), rgb(168 85 247 / .7), rgb(236 72 153 / .6), ${ACC(0.7)}), #050508`),
-  w("fx-synthwave", "Synthwave", "animado", `radial-gradient(circle at 50% 42%, rgb(251 191 36 / .95) 0 11%, rgb(236 72 153 / .6) 12%, transparent 26%), repeating-linear-gradient(0deg, rgb(236 72 153 / .5) 0 1px, transparent 1px 18px) 0 100% / 100% 48% no-repeat, linear-gradient(180deg, #0b0221 0%, #3b0764 50%, #0b0221 50.5%)`),
-  w("fx-matrix", "Chuva de dados", "animado", mesh("#010805", `repeating-linear-gradient(90deg, rgb(74 222 128 / .22) 0 1px, transparent 1px 26px)`, rg("rgb(22 163 74 / .25)", 50, 40, 70))),
-  w("fx-pulso", "Pulso", "animado", mesh("#030507", `radial-gradient(circle at 50% 50%, transparent 0 14%, ${ACC(0.5)} 14.5%, transparent 16%, transparent 27%, ${ACC(0.3)} 27.5%, transparent 29%, transparent 40%, ${ACC(0.15)} 40.5%, transparent 42%)`, rg(ACC(0.25), 50, 50, 30))),
-  w("fx-fluido", "Degradê fluido", "animado", `linear-gradient(120deg, ${ACC(0.75)}, rgb(34 211 238 / .7), rgb(168 85 247 / .75), rgb(236 72 153 / .7)), #000`),
-  w("fx-bolhas", "Bolhas", "animado", mesh("#020617", `radial-gradient(circle at 30% 30%, rgb(186 230 253 / .35) 0 8px, transparent 9px) 0 0 / 90px 110px`, rg("rgb(14 165 233 / .45)", 50, 100, 80), rg("rgb(30 64 175 / .5)", 50, 0, 70))),
-  w("fx-vagalumes", "Vaga-lumes", "animado", mesh("#020805", `radial-gradient(circle, rgb(253 224 71 / .9) 0 1.5px, rgb(253 224 71 / .25) 3px, transparent 7px) 0 0 / 130px 150px`, rg("rgb(21 128 61 / .4)", 50, 100, 80), rg("rgb(6 78 59 / .5)", 20, 20, 60))),
+  /* ---------- Animados: desenhados em canvas e reagem ao mouse (js/live-wall.js). O css aqui é a miniatura. ---------- */
+  w("fx-aurora", "Aurora viva", "animado", mesh("#04050b", rg(ACC(0.55), 25, 30, 60), rg("rgb(34 211 238 / .45)", 80, 25, 55), rg("rgb(168 85 247 / .5)", 45, 85, 60), rg("rgb(236 72 153 / .35)", 85, 80, 45))),
+  w("fx-constelacao", "Constelação", "animado", mesh("#05060d", `radial-gradient(circle, ${ACC(0.9)} 0 1.5px, transparent 2px) 0 0 / 46px 52px`, `radial-gradient(circle, ${ACC(0.6)} 0 1px, transparent 1.5px) 20px 26px / 70px 64px`, rg(ACC(0.18), 50, 50, 70))),
+  w("fx-estrelas", "Velocidade da luz", "animado", mesh("#02030a", ...stars(), `repeating-conic-gradient(from 0deg at 50% 50%, rgb(191 219 254 / .18) 0 1deg, transparent 1deg 9deg)`, rg("rgb(99 102 241 / .3)", 50, 50, 40))),
+  w("fx-ondas", "Ondas de luz", "animado", mesh("#05040c", `repeating-linear-gradient(170deg, transparent 0 14px, ${ACC(0.35)} 14px 15px, transparent 15px 30px)`, rg("rgb(168 85 247 / .35)", 80, 60, 60), rg("rgb(34 211 238 / .3)", 20, 40, 55))),
+  w("fx-grade", "Grade magnética", "animado", mesh("#06070b", rg(ACC(0.45), 50, 50, 22, 22, 100), `radial-gradient(circle, rgb(148 163 184 / .35) 0 1.3px, transparent 1.6px) 0 0 / 22px 22px`)),
+  w("fx-vagalumes", "Vaga-lumes", "animado", mesh("#020805", `radial-gradient(circle, rgb(253 224 71 / .95) 0 1.5px, rgb(253 224 71 / .3) 3px, transparent 8px) 0 0 / 70px 80px`, rg("rgb(21 128 61 / .45)", 50, 105, 90), rg("rgb(6 78 59 / .5)", 15, 10, 60))),
+  w("fx-fluxo", "Fluxo de cores", "animado", mesh("#04040a", `repeating-radial-gradient(circle at 30% 60%, transparent 0 10px, rgb(236 72 153 / .25) 11px, transparent 12px 22px)`, rg("rgb(34 211 238 / .4)", 75, 30, 50), rg(ACC(0.35), 25, 70, 55))),
+  w("fx-bolhas", "Bolhas", "animado", mesh("#020617", `radial-gradient(circle at 35% 35%, rgb(224 242 254 / .5) 0 2px, rgb(125 211 252 / .15) 3px 11px, rgb(186 230 253 / .5) 12px, transparent 13px) 0 0 / 70px 90px`, rg("rgb(14 165 233 / .45)", 50, 100, 80))),
+  w("fx-matrix", "Chuva de dados", "animado", mesh("#010805", `linear-gradient(rgb(134 239 172 / .9), rgb(74 222 128 / .2) 30%, transparent 60%) 0 0 / 16px 120px`, rg("rgb(22 163 74 / .3)", 50, 40, 70))),
+  w("fx-synthwave", "Synthwave", "animado", `radial-gradient(circle at 50% 40%, rgb(253 224 71) 0 12%, rgb(236 72 153 / .7) 13%, transparent 26%), repeating-linear-gradient(0deg, rgb(236 72 153 / .7) 0 1px, transparent 1px 14px) 0 100% / 100% 44% no-repeat, linear-gradient(180deg, #0b0221 0%, #3b0764 56%, #0b0221 56.5%)`),
+  w("fx-galaxia", "Galáxia viva", "animado", mesh("#03030a", ...stars(0.6), rg("rgb(255 237 213 / .9)", 50, 50, 8, 8, 100), `conic-gradient(from 0deg at 50% 50%, transparent, ${ACC(0.35)}, transparent 30%, rgb(168 85 247 / .35), transparent 63%, rgb(34 211 238 / .35), transparent)`)),
+  w("fx-ondulacao", "Ondulação", "animado", mesh("#03080c", `repeating-radial-gradient(circle at 50% 50%, transparent 0 18px, ${ACC(0.4)} 19px, transparent 21px 36px)`, rg("rgb(8 47 73 / .7)", 50, 50, 80))),
 
   /* ---------- Aurora e mesh ---------- */
   w("aurora", "Aurora", "mesh", mesh("#05060a", rg(ACC(0.55), 12, 18), rg("rgb(34 211 238 / .45)", 88, 12, 50, 45), rg("rgb(168 85 247 / .5)", 70, 92, 60, 55), rg("rgb(236 72 153 / .35)", 25, 85, 40))),
@@ -126,4 +128,6 @@ export const WALLPAPERS = [
   w("duotom", "Duotom", "cor", mesh("#030303", rg(ACC(0.5), 0, 0, 80, 70), rg("rgb(var(--couple-500) / .45)", 100, 100, 80, 70))),
 ];
 
-export const wallpaperById = (id) => WALLPAPERS.find((x) => x.id === id) || null;
+// Animados que saíram: quem tinha escolhido ganha o mais parecido.
+const RENAMED = { "fx-lava": "fx-aurora", "fx-vortice": "fx-galaxia", "fx-pulso": "fx-ondulacao", "fx-fluido": "fx-fluxo" };
+export const wallpaperById = (id) => WALLPAPERS.find((x) => x.id === (RENAMED[id] || id)) || null;
