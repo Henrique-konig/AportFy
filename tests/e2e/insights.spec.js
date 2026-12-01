@@ -82,6 +82,7 @@ test.describe("assistente e relatórios novos", () => {
     await page.setInputFiles("#profile-photo-input", { name: "eu.png", mimeType: "image/png", buffer: png });
     await expect(page.locator("#profile-photo img")).toBeVisible();
     await expect(page.locator("#profile-avatar img")).toHaveCount(1);
+    await expect(page.locator("#settings-photo img")).toHaveCount(1);
     await expect.poll(async () => (await readCollection(page, `users/${UID}/settings`)).find((d) => d.photo)?.photo?.slice(0, 15)).toBe("data:image/jpeg");
     await shot(page, "achievements");
 
