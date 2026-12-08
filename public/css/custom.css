@@ -144,6 +144,19 @@ header.backdrop-blur-xl {
   display: none;
 }
 
+/* Recolhida: logo e botão de expandir empilhados, para o botão continuar visível. */
+#sidebar.collapsed > div:first-child {
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.25rem;
+  padding-left: 0;
+  padding-right: 0;
+}
+
+#sidebar.collapsed #sidebar-collapse-btn {
+  margin-left: 0;
+}
+
 #sidebar-collapse-btn i {
   transition: transform 0.3s ease;
 }
