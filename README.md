@@ -4,6 +4,7 @@
 
 **Controle financeiro pessoal e de casal, com carteira de investimentos e dados em tempo real.**
 
+![Next.js](https://img.shields.io/badge/Next.js-000000?logo=nextdotjs&logoColor=white)
 ![HTML5](https://img.shields.io/badge/HTML5-E34F26?logo=html5&logoColor=white)
 ![JavaScript](https://img.shields.io/badge/JavaScript-ES%20Modules-F7DF1E?logo=javascript&logoColor=black)
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-06B6D4?logo=tailwindcss&logoColor=white)
@@ -36,7 +37,7 @@
 
 O AportFy reúne em um só painel o dia a dia financeiro (receitas, despesas, metas e orçamento) e o acompanhamento de uma carteira de investimentos — compras, vendas, proventos, histórico de movimentações e um diagnóstico da saúde da carteira —, com atualização em tempo real via Firestore. Funciona em dois modos: **Pessoal** (dados só seus) e **Casal** (dados compartilhados com outra pessoa).
 
-É uma aplicação 100% estática: HTML, CSS e JavaScript em ES Modules nativos, sem bundler e sem etapa de build.
+É um app [Next.js](https://nextjs.org): uma página estática (as telas em HTML e a lógica em JavaScript puro, ES Modules em `public/js`) e funções serverless em `pages/api` para o que precisa de servidor (cotações, proventos, notícias, notificações e IA). As telas não usam componentes React.
 
 ## Funcionalidades
 
@@ -117,10 +118,18 @@ O AportFy reúne em um só painel o dia a dia financeiro (receitas, despesas, me
 - **Calendário financeiro:** transações, contas a pagar, faturas, recorrências previstas e proventos em cada dia do mês.
 - **Score financeiro** mensal (0 a 100) com a evolução de 12 meses e **perfil de conquistas**: foto de perfil (fica salva na conta e aparece na barra lateral), nível e XP, vitrine com os ícones das medalhas ganhas e 42 conquistas em 4 raridades (Bronze, Prata, Ouro e Lendária) sobre controle, economia, investimentos, metas e planejamento: meses seguidos no azul, poupar 20% ou 40%, dias sem delivery, primeiros 10 mil, carteira diversificada, renda passiva, metas batidas, contas em dia e mais.
 
-**Assistente** (aba própria no menu e botão ✦ no meio da barra do celular) — ligado ao app inteiro
+**Assistente** (aba própria no menu e botão ✦ no meio da barra do celular), ligado ao app inteiro
 - Escreva em português e ele lança: *"fiz uma compra ontem no mercado de 50 reais, nela foi 20 em carne de gado e 30 em frango"* vira dois lançamentos; *"hoje recebi meu salário de 1500"* vira receita. Mostra a prévia editável antes de salvar e permite desfazer.
-- Responde perguntas: *"quanto gastei com mercado este mês?"*, *"qual meu saldo?"*, *"maiores gastos da semana"*. Sem configuração, tudo roda no aparelho.
-- **Com IA (opcional):** com `GEMINI_API_KEY` (e `GROQ_API_KEY` de reserva) na Vercel, o assistente usa uma **IA grátis** que responde qualquer pergunta e mexe no app inteiro, sem custo dentro dos limites gratuitos. Com `ANTHROPIC_API_KEY`, usa o Claude e enxerga **todo o app** (transações, carteira, proventos, metas, orçamentos, contas, cartões e faturas, recorrências, patrimônio, acerto do casal e score). Responde análises e dicas e **faz** o que você pedir: lançar receitas e despesas, criar e pagar contas (únicas, mensais ou parceladas), criar cartão, compra parcelada no cartão, criar meta e guardar dinheiro nela, orçamento, recorrência, compra e venda de ativos e proventos. Lê **foto ou PDF** (nota fiscal, recibo, extrato, fatura; botão do clipe, PDF até 2,5 MB). Lembra do que já foi dito na conversa, e as **conversas ficam salvas na sua conta** (coleção `chats`, sempre no espaço pessoal), com uma lista na aba para reabrir ou apagar em qualquer aparelho. Tudo passa por uma prévia antes de salvar e tem *Desfazer*. Na aba você escolhe o **modelo** (Haiku 5.5 rápido, Sonnet 5.5 equilibrado, Opus 5.5 inteligente, Fable 5.2 máximo) e a **força do raciocínio** (Leve, Normal, Forte, Muito forte, Máxima); a escolha fica salva no navegador. Só para quem está logado, com limite diário por usuário (`ASSISTANT_DAILY_LIMIT`, padrão 60). Envia ao Claude a mensagem e esse resumo dos dados. Sem a chave (ou se a IA falhar), usa o **modo grátis**, que roda no aparelho e não custa nada: entende comandos para o app inteiro (lançar gastos e receitas, conta a pagar única, mensal ou parcelada, pagar conta existente, novo cartão, compra parcelada no cartão, criar meta e guardar nela, orçamento, recorrência, compra e venda de ativos e proventos) e responde sobre gastos, saldo, carteira, metas (quanto falta), contas, faturas, orçamento, proventos, score, assinaturas, previsão do mês que vem e dicas para economizar. Também responde **perguntas de mercado** com dados ao vivo (com ou sem IA): cotação de ações, FIIs e cripto, variação do dia, de 30 dias e de 12 meses, DY, P/VP, P/L, último e próximo provento, sua posição no ativo, comparação de até 3 ativos, Selic, CDI, IPCA, Tesouro Direto e Ibovespa/IFIX com as maiores altas e baixas. Não recomenda compra ou venda. E ainda, de graça: **explica termos de finanças** (CDI, FII, DY, come-cotas, FGC, IR…), **calcula** juros compostos com aportes, compara poupança, CDB, Tesouro Selic e LCI com a taxa do dia (já sem IR), diz quanto guardar por mês para uma meta e faz porcentagens e contas; **lembra do assunto** ("e no mês passado?", "e o DY dele?"), do seu nome e do que você pedir ("lembre que…"), e guarda a conversa neste navegador (apagada ao sair da conta). Perguntas gerais ("quem foi…?", "o que é…?") são respondidas com um resumo da **Wikipédia** (só o assunto da pergunta é enviado). Só a leitura de foto de nota precisa da IA.
+- **Comandos para o app inteiro:** receitas e despesas, contas a pagar (únicas, mensais ou parceladas) e pagamento delas, cartão e compra parcelada, meta e depósito nela, orçamento, recorrência, compra e venda de ativos e proventos.
+- **Perguntas sobre os seus dados:** gastos, saldo, metas, contas, faturas, orçamento, proventos, score, assinaturas, previsão do mês que vem e dicas para economizar.
+- **Análise da carteira:** melhores e piores ativos, onde aportar, alocação, renda passiva, risco, rentabilidade e saúde da carteira, com base nas suas metas. É educativo: não indica compra ou venda de ativo.
+- **Mercado ao vivo:** cotação de ações, FIIs e cripto, variações, DY, P/VP, P/L, proventos, sua posição no ativo, comparação de até 3 ativos, Selic, CDI, IPCA, Tesouro Direto e Ibovespa/IFIX com as maiores altas e baixas.
+- **Finanças e contas:** explica termos (CDI, FII, DY, come-cotas, FGC, IR…), calcula juros compostos, compara poupança, CDB, Tesouro Selic e LCI, diz quanto guardar para uma meta e faz porcentagens. Perguntas gerais são respondidas com um resumo da **Wikipédia** (só o assunto é enviado).
+- **Modo local (sem chave nenhuma):** tudo acima roda no aparelho, de graça. Lembra do assunto ("e no mês passado?") e do que você pedir ("lembre que…").
+- **Com IA grátis (opcional):** `GEMINI_API_KEY` (e `GROQ_API_KEY` de reserva). Responde perguntas de qualquer assunto e lê **foto ou PDF** (botão do clipe, PDF até 2,5 MB; o Groq não lê anexos).
+- **Com Claude (opcional, pago):** `ANTHROPIC_API_KEY` tem prioridade sobre a IA grátis. Só neste caso a aba mostra a escolha de **modelo** (Haiku 5.5, Sonnet 5.5, Opus 5.5, Fable 5.2) e de **força do raciocínio**.
+- A IA recebe a mensagem, o anexo e um resumo dos seus dados (enviados ao Google, Groq ou Anthropic). Só para quem está logado, com limite diário por usuário. Se a IA não estiver configurada, o modo local assume.
+- **Conversas salvas na conta** (sempre no espaço pessoal), com uma lista na aba para reabrir ou apagar em qualquer aparelho.
 
 **Saúde da Carteira**
 - Nota de 0 a 100 com quatro componentes: alinhamento às metas por categoria, concentração por ativo, diversificação (número efetivo de ativos) e dependência de poucos pagadores de proventos.
@@ -158,8 +167,9 @@ O AportFy reúne em um só painel o dia a dia financeiro (receitas, despesas, me
 | Índices | CDI do [Banco Central](https://www.bcb.gov.br) (SGS) e Ibovespa/IFIX da B3 |
 | Proventos | API pública da [B3](https://www.b3.com.br) (Ações e FIIs), com a Brapi como reserva para Ações |
 | Notícias | [Alpha Vantage](https://www.alphavantage.co) e Google News RSS |
+| IA do assistente (opcional) | [Google Gemini](https://aistudio.google.com) e [Groq](https://console.groq.com) (planos grátis) ou [Claude](https://www.anthropic.com) (pago) |
 | Notificações | [Firebase Cloud Messaging](https://firebase.google.com/docs/cloud-messaging) + Cron da Vercel |
-| Testes | [Vitest](https://vitest.dev) e GitHub Actions |
+| Testes | [Vitest](https://vitest.dev), [Playwright](https://playwright.dev) e GitHub Actions |
 | Hospedagem | [Vercel](https://vercel.com) |
 
 ## Estrutura do projeto
@@ -175,13 +185,14 @@ O AportFy reúne em um só painel o dia a dia financeiro (receitas, despesas, me
 ├── pages/api/            # Funções serverless (mesmos endereços /api/... de antes):
 │   ├── proventos.js      #   proventos de Ações e FIIs na API da B3
 │   ├── noticias.js       #   notícias por ticker (chave da Alpha Vantage no servidor)
+│   ├── assistente.js     #   IA do assistente (Claude ou IA grátis), com login e limite diário
 │   ├── brapi.js          #   proxy da Brapi (chave só no servidor + cache)
 │   ├── mercado.js        #   altas/baixas (Brapi), Tesouro Direto e Selic/CDI/IPCA (Banco Central)
 │   ├── erros.js          #   recebe erros do navegador e os põe nos Logs
 │   ├── indices.js        #   CDI (Banco Central), Ibovespa e IFIX (B3)
 │   ├── fundamentos.js, etfs.js, ativo.js  # indicadores de FIIs/ações, ETFs e ficha do ativo
-│   └── notificacoes.js   #   Cron diário (Vercel): lembretes de contas, faturas, proventos e resumo semanal
-├── lib/                  # Código só do servidor, usado pelas funções (B3, Fundamentus, ETFs)
+│   └── notificacoes.js   #   Cron diário (Vercel): lembretes, resumos semanal e mensal e alertas de ativos
+├── lib/                  # Código só do servidor: B3, Fundamentus, ETFs, Firebase Admin e IA grátis (free-ai.js)
 ├── public/               # Servido como está:
 │   ├── js/
 │   │   ├── app.js        #   ponto de entrada: reage ao login/logout e liga o resto
@@ -226,7 +237,7 @@ Para a versão de produção: `npm run build` e `npm start`. As funções que us
 1. Crie um projeto no [Firebase Console](https://console.firebase.google.com).
 2. Em **Authentication**, habilite os métodos **E-mail/senha** e **Google** (Sign-in method → Google → Ativar, escolhendo o e-mail de suporte).
 3. Em **Firestore Database**, crie o banco.
-4. Em **Configurações do projeto**, copie as credenciais do app web para [`js/firebase-config.js`](js/firebase-config.js):
+4. Em **Configurações do projeto**, copie as credenciais do app web para [`public/js/firebase-config.js`](public/js/firebase-config.js):
 
    ```js
    const firebaseConfig = {
@@ -247,7 +258,7 @@ Para a versão de produção: `npm run build` e `npm start`. As funções que us
 
 ### 2. Chaves de API (opcionais)
 
-As chaves ficam **fora do código**: variáveis de ambiente da Vercel (Settings → Environment Variables), lidas só pelas funções em `api/`.
+As chaves ficam **fora do código**: variáveis de ambiente da Vercel (Settings → Environment Variables), lidas só pelas funções em `pages/api/`. Depois de mudar uma variável, faça um novo deploy.
 
 | Serviço | Onde configurar | Efeito sem a chave |
 | --- | --- | --- |
@@ -256,16 +267,25 @@ As chaves ficam **fora do código**: variáveis de ambiente da Vercel (Settings 
 
 > A Alpha Vantage tem limite de 25 requisições por dia no plano gratuito, por isso as respostas ficam em cache local por 3 horas.
 
-### 3. Notificações (opcional)
+### 3. IA do assistente (opcional)
+
+Sem chave, o assistente funciona no modo local. Para ligar a IA, crie `FIREBASE_SERVICE_ACCOUNT` (obrigatória, confere o login; veja abaixo) e pelo menos uma das chaves:
+
+| Variável | Para que serve |
+| --- | --- |
+| `GEMINI_API_KEY` | **Grátis.** Crie em aistudio.google.com → *Get API key*, **sem ativar o faturamento**. No plano grátis o Google pode usar as perguntas para melhorar os produtos dele. |
+| `GROQ_API_KEY` | **Grátis**, reserva do Gemini. Crie em console.groq.com → API Keys, sem cartão. Não lê fotos nem PDF. |
+| `ANTHROPIC_API_KEY` | **Paga** por uso. Crie em console.anthropic.com → API Keys. Quando existe, o app usa o Claude. |
+| `GEMINI_MODEL`, `GROQ_MODEL` | Trocam o modelo (padrões `gemini-flash-latest` e `openai/gpt-oss-120b`). |
+| `ASSISTANT_DAILY_LIMIT` | Mensagens por usuário por dia (padrão 60). |
+
+### 4. Notificações (opcional)
 
 O botão de ativar já funciona; para os lembretes diários serem **enviados**, a função agendada [`pages/api/notificacoes.js`](pages/api/notificacoes.js) precisa de duas variáveis de ambiente na Vercel:
 
 | Variável | Como obter |
 | --- | --- |
 | `FIREBASE_SERVICE_ACCOUNT` | Firebase Console → Configurações do projeto → **Contas de serviço** → *Gerar nova chave privada*. Cole o **conteúdo inteiro** do JSON baixado como valor da variável. Esse arquivo dá acesso total ao projeto: não o coloque no repositório. |
-| `ANTHROPIC_API_KEY` | Opcional, liga a IA do assistente com o Claude. Crie em console.anthropic.com → API Keys. É cobrada por uso; o limite diário por usuário segura o gasto. |
-| `GEMINI_API_KEY` | Opcional e **grátis**: liga a IA do assistente sem custo (usada quando não há `ANTHROPIC_API_KEY`). Crie em aistudio.google.com → *Get API key*, **sem ativar o faturamento**. No plano grátis o Google pode usar as perguntas para melhorar os produtos dele. Modelo trocável por `GEMINI_MODEL` (padrão `gemini-flash-latest`). |
-| `GROQ_API_KEY` | Opcional e **grátis**: reserva do Gemini (entra quando o limite dele acaba ou ele falha). Crie em console.groq.com → API Keys, sem cartão. Modelo trocável por `GROQ_MODEL` (padrão `openai/gpt-oss-120b`). Não lê fotos. |
 | `CRON_SECRET` | Qualquer texto longo e aleatório (ex: gere com `openssl rand -hex 32`). A Vercel o envia no cron; chamadas sem ele são recusadas. |
 
 O agendamento está no [`vercel.json`](vercel.json) (`0 11 * * *` = 8h de Brasília, uma vez por dia — o máximo do plano gratuito). Depois de configurar, faça um novo deploy. Para testar na hora, chame a função com o segredo:
@@ -278,7 +298,7 @@ A resposta mostra quantos usuários e envios houve. No iPhone, as notificações
 
 ## Modelo de dados
 
-Cada coleção existe nos dois modos: `users/{userId}/…` (Pessoal) e `couples/{coupleId}/…` (Casal).
+As coleções existem nos dois modos, `users/{userId}/…` (Pessoal) e `couples/{coupleId}/…` (Casal), exceto as marcadas como só em `users/{uid}`.
 
 | Coleção | Conteúdo |
 | --- | --- |
@@ -295,6 +315,8 @@ Cada coleção existe nos dois modos: `users/{userId}/…` (Pessoal) e `couples/
 | `cardPurchases` | Compras no cartão (`cardId`, `description`, `amount` total, `installments`, `purchaseDate`, `category`). As faturas são calculadas a partir delas |
 | `cardInvoices` | Faturas pagas (id `cardId_YYYY-MM`, `paidAt`, `total`, `transactionIds` das despesas lançadas) |
 | `pushTokens` | Só em `users/{uid}`: aparelhos com notificações ativadas |
+| `watchlist` | Só em `users/{uid}`: favoritos e alertas (`ticker`, `kind`, `alerts`) |
+| `chats` | Só em `users/{uid}`: conversas do assistente (`title`, `html`, `ctx`, `createdAt`, `updatedAt`) |
 
 Datas são strings `YYYY-MM-DD`, o que simplifica filtros e agrupamentos por mês.
 
@@ -308,7 +330,7 @@ Datas são strings `YYYY-MM-DD`, o que simplifica filtros e agrupamentos por mê
 - **Cadastro:** senha de 8 a 128 caracteres com letras e números, e e-mail de confirmação enviado na criação da conta. O login não aplica essa regra, para não trancar contas antigas.
 - **Exclusão de conta:** pede a senha de novo (reautenticação), apaga todos os dados do Firestore (e o espaço de casal, se a pessoa for a única integrante), exclui o usuário e limpa o cache local do navegador.
 - **Cabeçalhos HTTP** (`vercel.json`): `X-Content-Type-Options`, `X-Frame-Options: DENY` (sem embutir o site em outras páginas), `Referrer-Policy`, `Strict-Transport-Security`, `Permissions-Policy` e `Cross-Origin-Opener-Policy`.
-- As credenciais do Firebase em `firebase-config.js` identificam o projeto e não são secretas; quem protege os dados são as regras do Firestore. A chave da Alpha Vantage fica só no servidor.
+- As credenciais do Firebase em `firebase-config.js` identificam o projeto e não são secretas; quem protege os dados são as regras do Firestore. As chaves da Brapi, Alpha Vantage e das IAs ficam só no servidor.
 - **Mudou as regras? Publique-as.** O deploy do app não publica o `firestore.rules`: cole o arquivo em **Firestore Database → Regras → Publicar** (ou `firebase deploy --only firestore:rules`).
 - Faça backups periódicos em **Configurações → Backup e Restauração**. A restauração **adiciona** os dados do arquivo e nunca apaga o que já existe (e passa pela mesma validação das regras).
 
@@ -317,7 +339,7 @@ Datas são strings `YYYY-MM-DD`, o que simplifica filtros e agrupamentos por mê
 1. **Política de senha:** Firebase Console → Authentication → Settings → *Password policy*: exija mínimo de 8 caracteres (e, se quiser, maiúscula, número e símbolo). Vale para todas as contas novas, inclusive de quem chamar a API direto.
 2. **Restringir a chave de API:** Google Cloud Console → APIs e serviços → Credenciais → a chave "Browser key" do projeto → *Restrições de aplicativo* → *Referenciadores HTTP*: `aportfy.vercel.app/*`, `ecofy-c332d.firebaseapp.com/*` e, para desenvolver, `localhost/*`. Em *Restrições de API*, deixe só Identity Toolkit, Token Service, Cloud Firestore e Firebase Installations/Analytics.
 3. **Domínios autorizados:** Authentication → Settings → *Authorized domains*: deixe só `aportfy.vercel.app`, `ecofy-c332d.firebaseapp.com` e `localhost`.
-4. **App Check** (opcional, recomendado): Firebase Console → App Check → registre o app web com **reCAPTCHA v3**, copie a *site key* para `APP_CHECK_SITE_KEY` em [`js/firebase-config.js`](js/firebase-config.js), publique o site e, só depois de ver o tráfego "verificado" no console, ative a **imposição** para Firestore e Authentication.
+4. **App Check** (opcional, recomendado): Firebase Console → App Check → registre o app web com **reCAPTCHA v3**, copie a *site key* para `APP_CHECK_SITE_KEY` em [`public/js/firebase-config.js`](public/js/firebase-config.js), publique o site e, só depois de ver o tráfego "verificado" no console, ative a **imposição** para Firestore e Authentication.
 5. **Modelo de e-mail:** Authentication → Templates: ajuste o texto/idioma do e-mail de verificação e de redefinição de senha para português.
 
 ## Testes
@@ -327,12 +349,14 @@ npm install
 npm test
 ```
 
-`npm test` roda seis camadas, sem Firebase nem rede:
+`npm test` roda os testes do Vitest, sem Firebase nem rede:
 
-- **Cálculos** ([`tests/calc.test.js`](tests/calc.test.js)): os cálculos financeiros ficam isolados em [`js/calc.js`](js/calc.js), sem DOM ou Firebase — métricas e preço médio, vendas e histórico, saúde da carteira, aportes, proventos e calendário, comparação com CDI/Ibovespa/IFIX, independência financeira, alertas, orçamento, recorrências, faturas e parcelas de cartão, contas a pagar, saldo projetado, reserva de emergência, CSV e lembretes.
+- **Cálculos** ([`tests/calc.test.js`](tests/calc.test.js)): os cálculos financeiros ficam isolados em [`public/js/calc.js`](public/js/calc.js), sem DOM ou Firebase — métricas e preço médio, vendas e histórico, saúde da carteira, aportes, proventos e calendário, comparação com CDI/Ibovespa/IFIX, independência financeira, alertas, orçamento, recorrências, faturas e parcelas de cartão, contas a pagar, saldo projetado, reserva de emergência, CSV e lembretes.
 - **Telas** ([`tests/ui.test.js`](tests/ui.test.js)): carrega o HTML real das telas (`app/shell.html`) num DOM simulado (jsdom) e exercita filtros, modais, abas e totais, além de conferir que todo id usado pelo `ui.js` existe no HTML. Pensado para pegar regressões como filtros que não reagem ou proventos duplicados. Também cobre tema, primeiros passos, acessibilidade (modais, teclado nos selects), contas e cartões, modo privacidade e exportação.
 - **Service worker** ([`tests/sw.test.js`](tests/sw.test.js)): o que vai para o cache offline, o que sempre vem da rede (Firebase, APIs) e as notificações (exibir e abrir a aba certa).
 - **Funções serverless** ([`tests/api.test.js`](tests/api.test.js), [`tests/brapi.test.js`](tests/brapi.test.js), [`tests/errors.test.js`](tests/errors.test.js)): o cron recusa chamadas sem o segredo; o proxy da Brapi só aceita pedidos conhecidos e nunca expõe a chave; o registro de erros limpa e limita o que recebe.
+- **Assistente** (`tests/assistant-*.test.js`, [`tests/free-ai.test.js`](tests/free-ai.test.js)): comandos, respostas, análise da carteira, mercado, conversas salvas e a IA grátis.
+- **Outros** (`insights`, `forecast-ir`, `palette`): extrato, conquistas, previsão, informe do IR e aparência.
 - **Desempenho** ([`tests/gate.test.js`](tests/gate.test.js), [`tests/perf.test.js`](tests/perf.test.js)): o filtro dos avisos do Firestore e as otimizações de carregamento (CSS do Tailwind em dia, módulos pré-carregados, só os pesos de ícone usados, sem desfoque nos cartões).
 
 **GitHub Actions** ([`.github/workflows/testes.yml`](.github/workflows/testes.yml)) roda `npm test` e os testes das regras (com o emulador) a cada push e pull request. Um X vermelho no commit indica que algo quebrou; em *Settings → Branches* dá para exigir os testes verdes antes de aceitar um pull request.
@@ -349,25 +373,18 @@ Cobrem quem lê o quê, o fluxo de convite do Modo Casal (pedido, aprovação, r
 
 ## Deploy
 
-O projeto é estático e não precisa de "Build Command" nem de "Output Directory". Pela CLI:
-
-```bash
-npm i -g vercel
-vercel
-```
-
-Ou conecte o repositório pelo [dashboard da Vercel](https://vercel.com/new): o [`vercel.json`](vercel.json) já define URLs limpas e o cache de assets (`/js` e `/css` sempre revalidados, imagens com cache longo).
+Conecte o repositório pelo [dashboard da Vercel](https://vercel.com/new) (ou `npm i -g vercel` e `vercel`). A Vercel detecta o Next.js e faz o build sozinha; o [`vercel.json`](vercel.json) define os cabeçalhos de segurança e cache, a região e o cron.
 
 Depois do primeiro deploy, adicione o domínio gerado em **Firebase Console → Authentication → Settings → Authorized domains**, caso contrário o login não funciona em produção.
 
 ## Decisões de projeto
 
-- **Quase sem build.** O JavaScript são ES Modules nativos, sem bundler. A única etapa de build é o CSS do Tailwind (`npm run build:css`): compilar antes, em vez de pelo CDN no navegador, tirou ~370 KB de script e a compilação a cada abertura. O resultado fica versionado, então o deploy continua sendo só arquivos estáticos.
-- **Desempenho cuidado.** Os avisos do Firestore passam por um filtro (`js/gate.js`) que ignora dados repetidos e junta rajadas; formatadores de número/data são reaproveitados; as listas usam um único ouvinte de clique; os módulos são pré-carregados em paralelo; e o service worker usa a cópia guardada se a rede demorar mais de 3,5 s.
+- **Next.js como casca.** O Next entrega a página estática (`app/shell.html`) e as funções de `pages/api`; a lógica segue em ES Modules nativos em `public/js`, sem componentes React nem empacotamento. O CSS do Tailwind é compilado antes (`npm run build:css`) e fica versionado.
+- **Desempenho cuidado.** Os avisos do Firestore passam por um filtro (`public/js/gate.js`) que ignora dados repetidos e junta rajadas; formatadores de número/data são reaproveitados; as listas usam um único ouvinte de clique; os módulos são pré-carregados em paralelo; e o service worker usa a cópia guardada se a rede demorar mais de 3,5 s.
 - **Lógica pura separada.** Tudo que é cálculo vive em `calc.js` e é testável em Node, sem simular um navegador.
 - **Tempo real por padrão.** Listeners `onSnapshot` mantêm todas as telas sincronizadas, inclusive entre duas pessoas no Modo Casal.
 - **Falha de rede nunca quebra o app.** Cotações, proventos e notícias sempre devolvem um resultado parcial utilizável.
-- **Funções serverless só onde precisa.** A B3 e o Banco Central não liberam chamadas diretas do navegador (e a chave da Alpha Vantage não pode ficar no front), então `api/` faz essas pontes; todo o resto continua estático.
+- **Funções serverless só onde precisa.** A B3 e o Banco Central não liberam chamadas diretas do navegador (e as chaves não podem ficar no front), então `pages/api` faz essas pontes; todo o resto é estático.
 
 ## Limitações conhecidas
 
