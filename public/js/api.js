@@ -131,9 +131,9 @@ function normalizeDividendType(label) {
   return DIVIDEND_LABEL_MAP[key] || "Outro";
 }
 
-/** Consulta a função serverless /api/proventos (que lê a B3). */
-async function fetchViaB3Function(symbol, type) {
-  const res = await fetch(`/api/proventos?ticker=${encodeURIComponent(symbol)}&type=${type}`);
+/** Consulta a função serverless /api/proventos (que lê a B3). `fresh` pula o cache da Vercel (botão de atualizar). */
+async function fetchViaB3Function(symbol, type, { fresh = false } = {}) {
+  const res = await fetch(`/api/proventos?ticker=${encodeURIComponent(symbol)}&type=${type}${fresh ? "&fresh=1" : ""}`, fresh ? { cache: "no-store" } : undefined);
   if (!res.ok) return { dividends: [], ok: false };
   const data = await res.json();
   const dividends = (data.dividends || []).map((d) => ({
@@ -172,15 +172,16 @@ async function fetchViaBrapi(symbol) {
  * tinha com direito ao provento.
  * @param {string} ticker
  * @param {string} category categoria do ativo ("FIIs" ou "Ações")
+ * @param {{ fresh?: boolean }} [options] fresh: ignora o cache do servidor (atualização manual)
  * @returns {Promise<{ dividends: Array<{type:string, rate:number, exDate:string|null, paymentDate:string}>, ok: boolean }>}
  */
-export async function fetchDividendCalendar(ticker, category) {
+export async function fetchDividendCalendar(ticker, category, { fresh = false } = {}) {
   const symbol = ticker.toUpperCase().trim();
   try {
-    if (category === "FIIs") return await fetchViaB3Function(symbol, "fii");
+    if (category === "FIIs") return await fetchViaB3Function(symbol, "fii", { fresh });
 
     try {
-      const viaB3 = await fetchViaB3Function(symbol, "acao");
+      const viaB3 = await fetchViaB3Function(symbol, "acao", { fresh });
       if (viaB3.ok) return viaB3;
     } catch {
       /* função indisponível: cai na Brapi */

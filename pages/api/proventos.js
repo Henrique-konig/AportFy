@@ -7,6 +7,7 @@
 //
 //   GET /api/proventos?ticker=MXRF11            (FII — padrão)
 //   GET /api/proventos?ticker=TAEE11&type=acao  (ação)
+//   &fresh=1 ignora o cache (atualização manual)
 // =========================================================
 
 import { fetchTickerDividends, TICKER_PATTERN } from "../../lib/b3.js";
@@ -20,7 +21,9 @@ export default async function handler(req, res) {
 
   try {
     const dividends = await fetchTickerDividends(ticker, isStock);
-    res.setHeader("Cache-Control", "s-maxage=3600, stale-while-revalidate=86400");
+    // `fresh=1` (botão de atualizar) não usa nem guarda cache; o padrão serve cópia antiga por no máximo 1h extra.
+    const fresh = req.query?.fresh === "1";
+    res.setHeader("Cache-Control", fresh ? "no-store" : "s-maxage=3600, stale-while-revalidate=3600");
     return res.status(200).json({ ticker, dividends });
   } catch (err) {
     return res.status(502).json({ error: "Não foi possível consultar a B3 agora." });

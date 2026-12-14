@@ -32,7 +32,7 @@ export async function getDividendCalendar(inv, { force = false } = {}) {
     }
   }
 
-  const result = await fetchDividendCalendar(inv.ticker, inv.category);
+  const result = await fetchDividendCalendar(inv.ticker, inv.category, { fresh: force });
   if (result.ok) {
     try {
       localStorage.setItem(cacheKey, JSON.stringify({ at: Date.now(), dividends: result.dividends }));
