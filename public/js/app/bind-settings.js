@@ -27,7 +27,7 @@ export function bindSettings() {
       } else if (type === "dividend") {
         const removed = session.latestDividends.find((d) => d.id === id);
         await deleteDividend(session.activeMode, collectionId, id);
-        if (removed) ignoreDividend(dividendDedupeKey(removed.ticker, removed.date, removed.type));
+        if (removed) ignoreDividend(dividendDedupeKey(removed.ticker, removed.date, removed.type, removed.exDate));
         ui.showToast("Provento excluído.", "success");
       } else if (type === "budget") {
         await deleteBudget(session.activeMode, collectionId, id);

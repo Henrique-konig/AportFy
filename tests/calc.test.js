@@ -16,6 +16,8 @@ import {
   buildMonthlyContributions,
   sharesOnDate,
   parseB3CashDividends,
+  isDividendRegistered,
+  registeredDividendKeys,
   buildUpcomingDividends,
   filterByAssetClass,
   dividendNetAmount,
@@ -188,6 +190,40 @@ describe("parseB3CashDividends", () => {
     ]);
     expect(parsed).toHaveLength(2);
     expect(parsed.find((d) => d.paymentDate === "2026-10-15").exDate).toBe("2026-10-07");
+  });
+});
+
+describe("parseB3CashDividends — ações", () => {
+  // ISAE4: três JCP com datas-com diferentes pagos no mesmo dia, com o mesmo valor por ação.
+  const jcp = (lastDatePrior, paymentDate, rate) => ({ label: "JRS CAP PROPRIO", rate, lastDatePrior, paymentDate, relatedTo: "2026" });
+  const raw = [jcp("25/11/2026", "07/12/2026", "0,188959"), jcp("09/11/2026", "07/12/2026", "0,188959"), jcp("08/10/2026", "07/12/2026", "0,188959"), jcp("10/12/2026", "22/12/2026", "0,302575")];
+
+  it("mantém cada JCP de uma ação, mesmo com valor e data de pagamento iguais", () => {
+    const parsed = parseB3CashDividends(raw, { collapseDuplicates: false });
+    expect(parsed).toHaveLength(4);
+    expect(parsed.filter((d) => d.paymentDate === "2026-12-07").map((d) => d.exDate).sort()).toEqual(["2026-10-08", "2026-11-09", "2026-11-25"]);
+  });
+
+  it("o padrão (FIIs) continua contando uma vez só", () => {
+    expect(parseB3CashDividends(raw)).toHaveLength(2);
+  });
+});
+
+describe("proventos já lançados", () => {
+  const stored = [
+    { ticker: "ISAE4", type: "JCP", date: "2026-12-07", exDate: "2026-11-25" },
+    { ticker: "KNCR11", type: "Rendimento", date: "2026-12-11" }, // lançamento antigo, sem data-com
+  ];
+  const keys = registeredDividendKeys(stored);
+
+  it("distingue pagamentos do mesmo dia pela data-com", () => {
+    expect(isDividendRegistered(keys, "ISAE4", "2026-12-07", "JCP", "2026-11-25")).toBe(true);
+    expect(isDividendRegistered(keys, "ISAE4", "2026-12-07", "JCP", "2026-11-09")).toBe(false);
+    expect(isDividendRegistered(keys, "ISAE4", "2026-12-07", "JCP", "2026-10-08")).toBe(false);
+  });
+
+  it("lançamento sem data-com continua valendo pelo dia", () => {
+    expect(isDividendRegistered(keys, "KNCR11", "2026-12-11", "Rendimento", "2026-11-30")).toBe(true);
   });
 });
 

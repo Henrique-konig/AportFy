@@ -5,7 +5,7 @@
 
 import { setDatePickerValue, closeDatePicker } from "../datepicker.js";
 import { refreshDropdown } from "../dropdown.js";
-import { calcInvestmentMetrics, dividendDedupeKey, buildDividendCalendar, shiftMonth } from "../calc.js";
+import { calcInvestmentMetrics, isDividendRegistered, registeredDividendKeys, buildDividendCalendar, shiftMonth } from "../calc.js";
 import { hexToRgba } from "./charts.js";
 import { delegateClick, DIVIDEND_TYPE_COLORS, el, escapeHtml, formatCurrency, formatDate, getModeColor, showToast, state, todayISO, fadeInClass } from "./core.js";
 import { openDeleteModal } from "./forms.js";
@@ -370,9 +370,9 @@ export function daysUntilLabel(isoDate) {
 
 /** Anunciados que ainda não foram lançados como recebidos (respeitando o filtro de ativo). */
 export function getPendingUpcomingDividends() {
-  const registered = new Set(state.lastDividends.map((d) => dividendDedupeKey(d.ticker, d.date, d.type)));
+  const registered = registeredDividendKeys(state.lastDividends);
   return upcomingState.items.filter(
-    (i) => (state.invAssetFilterValue === "all" || i.ticker === state.invAssetFilterValue) && !registered.has(dividendDedupeKey(i.ticker, i.paymentDate, i.type))
+    (i) => (state.invAssetFilterValue === "all" || i.ticker === state.invAssetFilterValue) && !isDividendRegistered(registered, i.ticker, i.paymentDate, i.type, i.exDate)
   );
 }
 

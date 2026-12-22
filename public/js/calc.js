@@ -172,7 +172,7 @@ const brDateToIso = (br) => {
  * com vírgula) para datas ISO e números. Descarta itens sem pagamento definido.
  * @returns {Array<{label:string, rate:number, exDate:string|null, paymentDate:string, approvedOn:string|null, relatedTo:string}>}
  */
-export function parseB3CashDividends(cashDividends) {
+export function parseB3CashDividends(cashDividends, { collapseDuplicates = true } = {}) {
   const parsed = (Array.isArray(cashDividends) ? cashDividends : [])
     .map((d) => ({
       label: String(d.label || ""),
@@ -184,7 +184,11 @@ export function parseB3CashDividends(cashDividends) {
     }))
     .filter((d) => Number.isFinite(d.rate) && d.rate > 0 && d.paymentDate);
 
-  // A B3 às vezes lista o mesmo rendimento duas vezes (mesmo mês de referência,
+  // Ações: JCP/dividendos declarados em datas-com diferentes são pagamentos distintos, mesmo
+  // com o mesmo valor e a mesma data de pagamento (ex: ISAE4 paga 3 JCP juntos). Não colapsa.
+  if (!collapseDuplicates) return parsed;
+
+  // A B3 às vezes lista o mesmo rendimento de FII duas vezes (mesmo mês de referência,
   // valor e data de pagamento, só com data-com diferente). Conta uma vez só,
   // ficando com a data-com mais recente.
   const unique = new Map();
@@ -330,9 +334,22 @@ export function recurrenceDateForMonth(year, month0, dayOfMonth) {
   return `${year}-${String(month0 + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
 }
 
-/** Chave de deduplicação usada ao importar proventos da B3 (evita reimportar o mesmo lançamento). */
-export function dividendDedupeKey(ticker, date, type) {
-  return `${ticker}|${date}|${type}`;
+/**
+ * Chave de deduplicação usada ao importar proventos da B3 (evita reimportar o mesmo lançamento).
+ * Com a data-com, distingue pagamentos do mesmo ativo/tipo/dia (ex: 3 JCP pagos juntos).
+ */
+export function dividendDedupeKey(ticker, date, type, exDate = null) {
+  return exDate ? `${ticker}|${date}|${type}|${exDate}` : `${ticker}|${date}|${type}`;
+}
+
+/** Chaves dos proventos já lançados (os sem data-com, manuais ou antigos, valem pelo dia). */
+export function registeredDividendKeys(dividends) {
+  return new Set(dividends.map((d) => dividendDedupeKey(d.ticker, d.date, d.type, d.exDate)));
+}
+
+/** O provento já está no conjunto de chaves, pela data-com ou pela chave antiga (só o dia)? */
+export function isDividendRegistered(keys, ticker, date, type, exDate = null) {
+  return keys.has(dividendDedupeKey(ticker, date, type, exDate)) || keys.has(dividendDedupeKey(ticker, date, type));
 }
 
 /* =========================================================

@@ -5,7 +5,7 @@
 
 import * as ui from "../ui.js";
 import { fetchDividendCalendar } from "../api.js";
-import { buildUpcomingDividends, dividendDedupeKey, dividendNetAmount, sharesOnDate } from "../calc.js";
+import { buildUpcomingDividends, dividendDedupeKey, dividendNetAmount, isDividendRegistered, registeredDividendKeys, sharesOnDate } from "../calc.js";
 import { addDividend } from "../db.js";
 import { session } from "./session.js";
 
@@ -98,7 +98,7 @@ export async function registerPaidDividends(eligible, calendarFor, { skipIgnored
   const today = localISODate();
   const ignored = skipIgnored ? readIgnoredDividends() : new Set();
   // Evita lançar o mesmo provento duas vezes (inclusive entre rodadas seguidas).
-  const existingKeys = new Set([...session.latestDividends.map((d) => dividendDedupeKey(d.ticker, d.date, d.type)), ...session.registeredKeys]);
+  const existingKeys = new Set([...registeredDividendKeys(session.latestDividends), ...session.registeredKeys]);
 
   let imported = 0;
   let importedTotal = 0;
@@ -119,8 +119,8 @@ export async function registerPaidDividends(eligible, calendarFor, { skipIgnored
       const shares = sharesOnDate(inv, d.exDate || d.paymentDate);
       if (shares <= 0) continue;
 
-      const key = dividendDedupeKey(inv.ticker, d.paymentDate, d.type);
-      if (existingKeys.has(key) || ignored.has(key)) continue;
+      const key = dividendDedupeKey(inv.ticker, d.paymentDate, d.type, d.exDate);
+      if (isDividendRegistered(existingKeys, inv.ticker, d.paymentDate, d.type, d.exDate) || isDividendRegistered(ignored, inv.ticker, d.paymentDate, d.type, d.exDate)) continue;
       existingKeys.add(key);
       session.registeredKeys.add(key);
 
